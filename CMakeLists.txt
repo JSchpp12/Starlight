@@ -96,6 +96,7 @@ set(${STARLIGHT_NAME}_SOURCE
     "src/starlight/command/headless_render_result_write/GetFileNameForFrame.cpp"
     "src/starlight/command/headless_render_result_write/GetSetOutputDir.cpp"
     "src/starlight/core/logging/LoggingFactory.cpp"
+    "src/starlight/core/ExceptionsFactory.cpp"
     "src/starlight/core/logging/LoggerFileBackend.cpp"
     "src/starlight/core/renderer/FrameData.cpp"
     "src/starlight/core/renderer/DescriptorRecipe.cpp"
@@ -598,6 +599,7 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/policy/event/ListenForMaterialSwapRolledBack.hpp"
     "include/starlight/policy/event/ListenForMaterialSwapCommitted.hpp"
     "include/starlight/core/Exceptions.hpp"
+    "include/starlight/core/ExceptionsFactory.hpp"
     "include/starlight/setup/RenderResourceSetup.hpp"
     "include/starlight/common/entities/Light.hpp"
     #header only
@@ -661,8 +663,8 @@ set(${STARLIGHT_NAME}_INCLUDE_DIRS
 #     if(COMMAND star_add_pch)
 #         star_add_pch(<target>)
 #     endif()
-# include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/StarVulkanPch.cmake")
-# star_add_pch(${STARLIGHT_NAME})
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/StarVulkanPch.cmake")
+star_add_pch(${STARLIGHT_NAME})
 
 target_link_libraries(${STARLIGHT_NAME}
     PUBLIC

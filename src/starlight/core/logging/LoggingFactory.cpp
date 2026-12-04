@@ -6,12 +6,16 @@
 #include <star_common/helper/PathHelpers.hpp>
 #include <star_common/helper/StringHelpers.hpp>
 
+#include <boost/log/core.hpp>
 #include <boost/log/expressions.hpp>
+#include <boost/log/utility/setup/common_attributes.hpp>
+#include <boost/log/utility/setup/console.hpp>
 #include <boost/log/utility/setup/file.hpp>
 
 #include <chrono>
 #include <filesystem>
 #include <mutex>
+#include <string_view>
 
 namespace star::core::logging
 {
@@ -44,6 +48,11 @@ boost::log::sources::severity_logger<boost::log::trivial::severity_level> &getLo
 {
     thread_local boost::log::sources::severity_logger<boost::log::trivial::severity_level> logger;
     return logger;
+}
+
+void log_error_message(std::string_view message)
+{
+    log(LogLevel::error, message);
 }
 
 } // namespace star::core::logging

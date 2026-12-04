@@ -117,7 +117,7 @@ class ScreenCapture
         const size_t goal = m_numWorkers;
         {
             std::string msg = "Num workers for image capture: " + std::to_string(goal);
-            star::core::info(msg);
+            star::core::logging::info(msg);
         }
 
         if (goal == 0)

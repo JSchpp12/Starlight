@@ -8,6 +8,8 @@
 
 #include <star_common/HandleTypeRegistry.hpp>
 
+#include <absl/container/flat_hash_map.h>
+
 #include <future>
 #include <memory>
 #include <utility>

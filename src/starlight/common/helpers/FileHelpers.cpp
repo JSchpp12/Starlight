@@ -93,7 +93,7 @@ std::string ReadFileBinary(const std::string &pathToFile)
     {
         std::ostringstream oss;
         oss << "Error: Could not read from file " << pathToFile << std::endl;
-        core::error(oss.str());
+        core::logging::error(oss.str());
         return "";
     }
 

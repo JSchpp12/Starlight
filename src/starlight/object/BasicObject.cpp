@@ -14,6 +14,7 @@
 #include "TransferRequest_VertInfo.hpp"
 #include "VertColorMaterial.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
+#include "core/logging/LoggingFactory.hpp"
 
 #include <star_common/helper/CastHelpers.hpp>
 

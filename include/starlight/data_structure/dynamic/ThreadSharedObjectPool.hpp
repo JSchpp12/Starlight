@@ -2,6 +2,7 @@
 
 #include "core/Exceptions.hpp"
 #include "core/device/DeviceContext.hpp"
+#include "core/logging/LoggingFactory.hpp"
 
 #include <star_common/Handle.hpp>
 

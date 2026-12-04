@@ -14,12 +14,13 @@
 #define STAR_HAVE_SOURCE_LOCATION 0
 #endif
 
-#include "core/logging/LoggingFactory.hpp"
+namespace star::core::logging
+{
+void log_error_message(std::string_view message);
+} // namespace star::core::logging
 
 namespace star::core
 {
-
-using namespace star::core::logging;
 
 // If you prefer a named engine exception, alias or define your own here.
 struct RuntimeError : public std::runtime_error
@@ -42,9 +43,9 @@ template <typename... Args> inline std::string make_message(std::string_view bas
 #if STAR_HAVE_SOURCE_LOCATION
 [[noreturn]] inline void throw_error(std::string_view msg, std::source_location loc = std::source_location::current())
 {
-    using namespace star::core::logging;
     // Log with rich context
-    error("[", loc.file_name(), ":", loc.line(), " ", loc.function_name(), "] ", msg);
+    logging::log_error_message(
+        make_message("[", loc.file_name(), ":", loc.line(), " ", loc.function_name(), "] ", msg));
     // Throw standard runtime_error
     throw RuntimeError(std::string(msg));
 }
@@ -60,9 +61,9 @@ template <typename E>
 [[noreturn]] inline void throw_with_cause(std::string_view msg, const E &cause,
                                           std::source_location loc = std::source_location::current())
 {
-    using namespace star::core::logging;
     const std::string full = make_message(msg, " | cause: ", cause.what());
-    error("[", loc.file_name(), ":", loc.line(), " ", loc.function_name(), "] ", full);
+    logging::log_error_message(
+        make_message("[", loc.file_name(), ":", loc.line(), " ", loc.function_name(), "] ", full));
     throw RuntimeError(full);
 }
 
@@ -70,8 +71,7 @@ template <typename E>
 
 [[noreturn]] inline void throw_error(const char *file, int line, const char *func, std::string_view msg)
 {
-    using namespace star::core::logging;
-    error("[", file, ":", line, " ", func, "] ", msg);
+    logging::log_error_message(make_message("[", file, ":", line, " ", func, "] ", msg));
     throw RuntimeError(std::string(msg));
 }
 
@@ -87,9 +87,8 @@ template <typename E>
 [[noreturn]] inline void throw_with_cause(const char *file, int line, const char *func, std::string_view msg,
                                           const E &cause)
 {
-    using namespace star::core::logging;
     const std::string full = make_message(msg, " | cause: ", cause.what());
-    error("[", file, ":", line, " ", func, "] ", full);
+    logging::log_error_message(make_message("[", file, ":", line, " ", func, "] ", full));
     throw RuntimeError(full);
 }
 
@@ -107,35 +106,5 @@ template <typename E>
 #define STAR_THROWF(base, ...) ::star::core::throw_error_fmt(__FILE__, __LINE__, __func__, (base), __VA_ARGS__)
 #define STAR_THROW_CAUSE(msg, cause) ::star::core::throw_with_cause(__FILE__, __LINE__, __func__, (msg), (cause))
 #endif
-
-// ---------------------------
-// Optional: install a terminate handler
-// Logs any uncaught exception before aborting.
-// ---------------------------
-inline void install_terminate_handler()
-{
-    std::set_terminate([] {
-        using namespace star::core::logging;
-        try
-        {
-            if (auto ep = std::current_exception())
-            {
-                std::rethrow_exception(ep);
-            }
-            fatal("std::terminate called without active exception");
-        }
-        catch (const std::exception &e)
-        {
-            fatal("Uncaught exception: ", e.what());
-        }
-        catch (...)
-        {
-            fatal("Uncaught non-std exception");
-        }
-        // Ensure logs are flushed if you use async sinks
-        boost::log::core::get()->flush();
-        std::abort();
-    });
-}
 
 } // namespace star::core

@@ -90,9 +90,6 @@ function(star_add_pch target)
 
 // --- JSON ---
 #include <nlohmann/json.hpp>
-
-// --- Abseil (pervasive container) ---
-#include <absl/container/flat_hash_map.h>
 ")
     star_pch_write_if_changed("${STAR_PCH_DIR}/commons_pch.hpp" "${_commons_content}")
 

@@ -3,6 +3,8 @@
 #include "starlight/core/Exceptions.hpp"
 #include <star_common/special_types/SpecialHandleTypes.hpp>
 
+#include <absl/container/flat_hash_map.h>
+
 namespace star::service
 {
 QueueManagerService::QueueManagerService(std::vector<Handle> allQueueHandles,

@@ -12,6 +12,8 @@
 #include <star_common/FrameTracker.hpp>
 #include <star_common/IDeviceContext.hpp>
 
+#include <absl/container/flat_hash_map.h>
+
 #include <vulkan/vulkan.hpp>
 
 #include <memory>

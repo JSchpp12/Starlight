@@ -5,6 +5,8 @@
 #include "core/logging/LoggingFactory.hpp"
 #include "starlight/setup/RenderResourceSetup.hpp"
 
+#include <absl/container/flat_hash_map.h>
+
 #include <span>
 #include <utility>
 
