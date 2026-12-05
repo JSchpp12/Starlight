@@ -4,6 +4,7 @@
 #include "device/managers/ManagerCommandBuffer.hpp"
 #include "starlight/core/CommandBus.hpp"
 #include "starlight/core/CommandSubmitter.hpp"
+#include "starlight/service/Service.hpp"
 
 #include <star_common/FrameTracker.hpp>
 #include <star_common/IDeviceContext.hpp>

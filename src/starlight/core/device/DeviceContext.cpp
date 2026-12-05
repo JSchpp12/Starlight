@@ -18,7 +18,6 @@
 #include "job/worker/Worker.hpp"
 #include "managers/ManagerRenderResource.hpp"
 #include "service/InitParameters.hpp"
-#include "service/Service.hpp"
 #include "starlight/command/frames/GetFrameTracker.hpp"
 #include "starlight/core/WorkerPool.hpp"
 #include "starlight/core/helper/queue/QueueHelpers.hpp"

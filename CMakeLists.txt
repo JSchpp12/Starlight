@@ -1,10 +1,9 @@
-﻿
-cmake_minimum_required (VERSION 4.0)
+﻿cmake_minimum_required (VERSION 4.0)
 
 SET(STARLIGHT_NAME "starlight")
 project(${STARLIGHT_NAME}
     LANGUAGES C CXX
-    VERSION 1.6.6
+    VERSION 1.7.0
 )
 
 include(CheckIncludeFile)
