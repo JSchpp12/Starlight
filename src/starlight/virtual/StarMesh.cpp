@@ -1,7 +1,9 @@
 #include "StarMesh.hpp"
 
 #include "core/device/DeviceContext.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "device/managers/Material.hpp"
+#include "managers/ManagerRenderResource.hpp"
 #include "starlight/core/transfer/RegisterTransferWait.hpp"
 
 namespace star

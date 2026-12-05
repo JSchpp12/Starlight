@@ -4,6 +4,7 @@
 #include "core/device/DeviceContext.hpp"
 #include "core/device/system/event/ManagerRequest.hpp"
 #include "core/graphics/GPUWorkSyncInfo.hpp"
+#include "managers/ManagerRenderResource.hpp"
 
 #include <star_common/FrameTracker.hpp>
 #include <star_common/Handle.hpp>

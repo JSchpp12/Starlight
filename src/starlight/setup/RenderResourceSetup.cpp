@@ -1,6 +1,7 @@
 #include "starlight/setup/RenderResourceSetup.hpp"
 
 #include "core/device/DeviceContext.hpp"
+#include "core/device/managers/Pipeline.hpp"
 #include "core/logging/LoggingFactory.hpp"
 
 #include <algorithm>

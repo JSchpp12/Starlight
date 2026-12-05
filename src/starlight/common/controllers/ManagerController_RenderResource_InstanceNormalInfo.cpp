@@ -1,6 +1,7 @@
 #include "ManagerController_RenderResource_InstanceNormalInfo.hpp"
 
 #include "TransferRequest_InstanceNormalInfo.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
 
 void star::ManagerController::RenderResource::InstanceNormalInfo::setForUpdate()

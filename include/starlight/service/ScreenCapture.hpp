@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/WorkerPool.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "detail/screen_capture/CalleeRenderDependencies.hpp"
 #include "detail/screen_capture/Common.hpp"
 #include "detail/screen_capture/CopyPlan.hpp"

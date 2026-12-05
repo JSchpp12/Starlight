@@ -4,8 +4,8 @@
 #include "ManagerRenderResource.hpp"
 #include "StarTextures/Texture.hpp"
 #include "core/device/DeviceContext.hpp"
+#include "core/device/managers/Image.hpp"
 #include "core/device/system/event/ManagerRequest.hpp"
-
 #include "starlight/maker/texture/MakeTexture.hpp"
 
 #include <star_common/HandleTypeRegistry.hpp>

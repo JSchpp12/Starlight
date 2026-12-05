@@ -1,28 +1,50 @@
 #pragma once
 
-#include "ManagerRenderResource.hpp"
-#include "SwapChainSupportDetails.hpp"
-#include "TaskManager.hpp"
-#include "device/StarDevice.hpp"
-#include "device/managers/GraphicsContainer.hpp"
-#include "device/managers/ManagerCommandBuffer.hpp"
-#include "device/managers/Pipeline.hpp"
-#include "starlight/core/CommandBus.hpp"
 #include "starlight/core/CommandSubmitter.hpp"
 
-#include <star_common/EventBus.hpp>
 #include <star_common/FrameTracker.hpp>
+#include <star_common/Handle.hpp>
 
-namespace star::core::device
+namespace star
 {
-class DeviceContext;
+class ManagerRenderResource;
+
+namespace common
+{
+class EventBus;
 }
 
-namespace star::service
+namespace core
+{
+class CommandBus;
+
+namespace device
+{
+class DeviceContext;
+class StarDevice;
+
+namespace manager
+{
+struct GraphicsContainer;
+class ManagerCommandBuffer;
+} // namespace manager
+} // namespace device
+} // namespace core
+
+namespace job
+{
+class TaskManager;
+}
+
+namespace service
 {
 class TaskSchedulerService;
 class IOService;
+} // namespace service
+} // namespace star
 
+namespace star::service
+{
 struct InitParameters
 {
     core::CommandSubmitter cmdSubmitter;

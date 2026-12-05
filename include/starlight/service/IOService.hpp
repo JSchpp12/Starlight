@@ -1,5 +1,6 @@
 #pragma once
 
+#include "job/TaskManager.hpp"
 #include "starlight/command/FileIO/GetPath.hpp"
 #include "starlight/command/FileIO/ReadFromFile.hpp"
 #include "starlight/command/FileIO/WriteToFile.hpp"

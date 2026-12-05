@@ -1,5 +1,6 @@
 #include "renderer/HeadlessRenderPhaseProvider.hpp"
 
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "starlight/core/renderer/HeadlessRenderPhase.hpp"
 #include "starlight/core/renderer/RenderPhaseHelpers.hpp"
 

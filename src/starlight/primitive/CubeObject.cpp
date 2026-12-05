@@ -2,6 +2,8 @@
 
 #include "TransferRequest_IndicesInfo.hpp"
 #include "TransferRequest_VertInfo.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
+#include "managers/ManagerRenderResource.hpp"
 #include "starlight/common/ConfigFile.hpp"
 #include "starlight/common/materials/TextureMaterial.hpp"
 #include "starlight/core/device/managers/Material.hpp"

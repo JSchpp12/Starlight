@@ -1,10 +1,13 @@
 #pragma once
 
-#include <starlight/core/device/DeviceContext.hpp>
-
 #include <star_common/Handle.hpp>
 
 #include <vector>
+
+namespace star::core::device
+{
+class DeviceContext;
+}
 
 namespace star::core::renderer
 {

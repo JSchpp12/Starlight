@@ -1,5 +1,6 @@
 #include "starlight/service/HeadlessRenderResultWriteService.hpp"
 
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "starlight/command/frames/GetFrameTracker.hpp"
 #include "starlight/common/helpers/FileHelpers.hpp"
 #include "starlight/core/logging/LoggingFactory.hpp"

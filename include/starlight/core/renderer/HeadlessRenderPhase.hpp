@@ -1,7 +1,8 @@
 #pragma once
 
-#include <starlight/core/renderer/DefaultRenderPhase.hpp>
 #include <starlight/core/CommandBus.hpp>
+#include <starlight/core/renderer/DefaultRenderPhase.hpp>
+#include <starlight/core/device/managers/ManagerCommandBuffer.hpp>
 
 #include <variant>
 

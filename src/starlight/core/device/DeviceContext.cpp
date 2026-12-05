@@ -1,18 +1,27 @@
 #include "core/device/DeviceContext.hpp"
 
+#include "core/device/managers/Buffer.hpp"
+#include "core/device/managers/DescriptorPool.hpp"
+#include "core/device/managers/Fence.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
+#include "core/device/managers/Image.hpp"
+#include "core/device/managers/ManagerCommandBuffer.hpp"
+#include "core/device/managers/Pipeline.hpp"
 #include "core/device/managers/Semaphore.hpp"
+#include "core/device/managers/Shader.hpp"
 #include "core/logging/LoggingFactory.hpp"
 #include "event/PrepForNextFrame.hpp"
 #include "event/StartOfNextFrame.hpp"
+#include "job/TaskManager.hpp"
 #include "job/tasks/TaskFactory.hpp"
 #include "job/worker/DefaultWorker.hpp"
 #include "job/worker/Worker.hpp"
 #include "managers/ManagerRenderResource.hpp"
 #include "service/InitParameters.hpp"
+#include "service/Service.hpp"
 #include "starlight/command/frames/GetFrameTracker.hpp"
 #include "starlight/core/WorkerPool.hpp"
 #include "starlight/core/helper/queue/QueueHelpers.hpp"
-
 #include "starlight/job/worker/detail/default_worker/SleepWaitTaskHandlingPolicy.hpp"
 #include "starlight/service/QueueManagerService.hpp"
 #include "starlight/service/TaskSchedulerService.hpp"
@@ -25,16 +34,27 @@
 #include <cassert>
 #include <utility>
 
+star::core::device::DeviceContext::DeviceContext()
+    : m_taskManager(std::make_unique<job::TaskManager>()),
+      m_graphicsManagers(std::make_unique<manager::GraphicsContainer>())
+{
+}
+
+star::core::device::DeviceContext::DeviceContext(StarDevice device)
+    : m_device(std::move(device)), m_taskManager(std::make_unique<job::TaskManager>()),
+      m_graphicsManagers(std::make_unique<manager::GraphicsContainer>())
+{
+}
+
 star::core::device::DeviceContext::DeviceContext(DeviceContext &&other)
     : m_device(std::move(other.m_device)), m_deviceID(std::move(other.m_deviceID)), m_eventBus(),
-      m_taskManager(std::move(other.m_taskManager)), m_graphicsManagers(),
+      m_taskManager(std::move(other.m_taskManager)), m_graphicsManagers(std::move(other.m_graphicsManagers)),
       m_commandBufferManager(std::move(other.m_commandBufferManager)),
       m_renderResourceManager(std::move(other.m_renderResourceManager)), m_services(std::move(other.m_services))
 {
     assert(!m_ownsResources && !other.m_ownsResources &&
            "Moving an initialized DeviceContext is not supported; call init() after construction");
 
-    m_graphicsManagers = std::move(other.m_graphicsManagers);
     m_eventBus = std::move(other.m_eventBus);
 
     const bool sourceOwnsResources = other.m_ownsResources;
@@ -44,11 +64,11 @@ star::core::device::DeviceContext::DeviceContext(DeviceContext &&other)
     {
         setAllServiceParameters();
 
-        m_graphicsManagers.init(&m_device, m_eventBus, m_taskManager,
-                                static_cast<uint8_t>(frameTracker().getSetup().getNumFramesInFlight()));
+        m_graphicsManagers->init(&m_device, m_eventBus, *m_taskManager,
+                                 static_cast<uint8_t>(frameTracker().getSetup().getNumFramesInFlight()));
         if (m_commandBufferManager)
         {
-            m_commandBufferManager->init(m_graphicsManagers.queueManager);
+            m_commandBufferManager->init(m_graphicsManagers->queueManager);
         }
     }
 }
@@ -79,11 +99,11 @@ star::core::device::DeviceContext &star::core::device::DeviceContext::operator=(
             setAllServiceParameters();
 
             m_ownsResources = std::move(other.m_ownsResources);
-            m_graphicsManagers.init(&m_device, m_eventBus, m_taskManager,
-                                    static_cast<uint8_t>(frameTracker().getSetup().getNumFramesInFlight()));
+            m_graphicsManagers->init(&m_device, m_eventBus, *m_taskManager,
+                                     static_cast<uint8_t>(frameTracker().getSetup().getNumFramesInFlight()));
             if (m_commandBufferManager)
             {
-                m_commandBufferManager->init(m_graphicsManagers.queueManager);
+                m_commandBufferManager->init(m_graphicsManagers->queueManager);
             }
         }
 
@@ -93,13 +113,113 @@ star::core::device::DeviceContext &star::core::device::DeviceContext::operator=(
     return *this;
 }
 
+star::core::device::manager::Image &star::core::device::DeviceContext::getImageManager()
+{
+    return m_graphicsManagers->imageManager;
+}
+
+const star::core::device::manager::Image &star::core::device::DeviceContext::getImageManager() const
+{
+    return m_graphicsManagers->imageManager;
+}
+
+star::core::device::manager::Buffer &star::core::device::DeviceContext::getBufferManager()
+{
+    return m_graphicsManagers->bufferManager;
+}
+
+const star::core::device::manager::Buffer &star::core::device::DeviceContext::getBufferManager() const
+{
+    return m_graphicsManagers->bufferManager;
+}
+
+star::job::TaskManager &star::core::device::DeviceContext::getManager()
+{
+    return *m_taskManager;
+}
+
+const star::job::TaskManager &star::core::device::DeviceContext::getManager() const
+{
+    return *m_taskManager;
+}
+
+star::core::device::manager::GraphicsContainer &star::core::device::DeviceContext::getGraphicsManagers()
+{
+    return *m_graphicsManagers;
+}
+
+const star::core::device::manager::GraphicsContainer &star::core::device::DeviceContext::getGraphicsManagers() const
+{
+    return *m_graphicsManagers;
+}
+
+star::core::device::manager::DescriptorPool &star::core::device::DeviceContext::getDescriptorPoolManager()
+{
+    return *m_graphicsManagers->descriptorPoolManager;
+}
+
+const star::core::device::manager::DescriptorPool &star::core::device::DeviceContext::getDescriptorPoolManager() const
+{
+    return *m_graphicsManagers->descriptorPoolManager;
+}
+
+star::core::device::manager::Shader &star::core::device::DeviceContext::getShaderManager()
+{
+    return *m_graphicsManagers->shaderManager;
+}
+
+const star::core::device::manager::Shader &star::core::device::DeviceContext::getShaderManager() const
+{
+    return *m_graphicsManagers->shaderManager;
+}
+
+star::core::device::manager::Pipeline &star::core::device::DeviceContext::getPipelineManager()
+{
+    return *m_graphicsManagers->pipelineManager;
+}
+
+const star::core::device::manager::Pipeline &star::core::device::DeviceContext::getPipelineManager() const
+{
+    return *m_graphicsManagers->pipelineManager;
+}
+
+star::core::device::manager::Semaphore &star::core::device::DeviceContext::getSemaphoreManager()
+{
+    return *m_graphicsManagers->semaphoreManager;
+}
+
+const star::core::device::manager::Semaphore &star::core::device::DeviceContext::getSemaphoreManager() const
+{
+    return *m_graphicsManagers->semaphoreManager;
+}
+
+star::core::device::manager::Fence &star::core::device::DeviceContext::getFenceManager()
+{
+    return *m_graphicsManagers->fenceManager;
+}
+
+const star::core::device::manager::Fence &star::core::device::DeviceContext::getFenceManager() const
+{
+    return *m_graphicsManagers->fenceManager;
+}
+
+star::job::TaskManager &star::core::device::DeviceContext::getTaskManager()
+{
+    return *m_taskManager;
+}
+
+const star::job::TaskManager &star::core::device::DeviceContext::getTaskManager() const
+{
+    return *m_taskManager;
+}
+
 star::core::device::DeviceContext::~DeviceContext()
 {
     if (m_ownsResources)
     {
-        m_taskManager.cleanup();
+        m_taskManager->cleanup();
 
-        m_graphicsManagers.cleanupRender();
+        m_graphicsManagers->cleanupRender();
         m_commandBufferManager->cleanup(m_device);
         star::ManagerRenderResource::cleanup(m_deviceID, m_device);
         m_eventBus.cleanup();
@@ -117,13 +237,13 @@ void star::core::device::DeviceContext::init(const Handle &deviceID, common::Fra
     m_deviceID = deviceID;
     m_engineResolution = std::move(engineResolution);
 
-    m_graphicsManagers.init(&m_device, m_eventBus, m_taskManager, setup.getNumFramesInFlight());
+    m_graphicsManagers->init(&m_device, m_eventBus, *m_taskManager, setup.getNumFramesInFlight());
     auto availableQueues = processAvailableQueues();
     auto engineReservedQueues = selectEngineReservedQueues(availableQueues);
     m_commandBufferManager = std::make_unique<core::device::manager::ManagerCommandBuffer>(
-        m_device, m_graphicsManagers.queueManager, setup.getNumFramesInFlight(), engineReservedQueues,
-        m_graphicsManagers.semaphoreManager.get());
-    m_commandBufferManager->init(m_graphicsManagers.queueManager);
+        m_device, m_graphicsManagers->queueManager, setup.getNumFramesInFlight(), engineReservedQueues,
+        m_graphicsManagers->semaphoreManager.get());
+    m_commandBufferManager->init(m_graphicsManagers->queueManager);
     m_renderResourceManager = std::make_unique<ManagerRenderResource>();
 
     star::core::WorkerPool pool = core::WorkerPool(static_cast<uint8_t>(boost::thread::hardware_concurrency() - 1));
@@ -162,7 +282,7 @@ void star::core::device::DeviceContext::waitIdle()
 {
     if (m_ownsResources)
     {
-        m_taskManager.cleanup();
+        m_taskManager->cleanup();
     }
 
     m_device.getVulkanDevice().waitIdle();
@@ -185,7 +305,7 @@ std::unordered_set<uint32_t> star::core::device::DeviceContext::gatherEngineDedi
     std::unordered_set<uint32_t> dedicated;
 
     const auto *graphicsQueue =
-        core::helper::GetEngineDefaultQueue(m_eventBus, m_graphicsManagers.queueManager, star::Queue_Type::Tgraphics);
+        core::helper::GetEngineDefaultQueue(m_eventBus, m_graphicsManagers->queueManager, star::Queue_Type::Tgraphics);
 
     return dedicated;
 }
@@ -218,13 +338,13 @@ void star::core::device::DeviceContext::initWorkers(core::WorkerPool &pool,
     if (!pool.allocateWorker())
         STAR_THROW("Unable to allocate worker from pool for shader compiler");
 
-    m_taskManager.registerWorker(std::move(pipelineWorker), job::tasks::build_pipeline::BuildPipelineTaskName);
+    m_taskManager->registerWorker(std::move(pipelineWorker), job::tasks::build_pipeline::BuildPipelineTaskName);
 
     // create worker for shader compilation
     job::worker::Worker shaderWorker{job::worker::DefaultWorker{
         job::worker::default_worker::SleepWaitTaskHandlingPolicy<job::tasks::compile_shader::CompileShaderTask, 64>{},
         "Shader_Compiler"}};
-    m_taskManager.registerWorker(std::move(shaderWorker), job::tasks::compile_shader::CompileShaderTypeName);
+    m_taskManager->registerWorker(std::move(shaderWorker), job::tasks::compile_shader::CompileShaderTypeName);
 }
 
 void star::core::device::DeviceContext::handleCompleteMessages(const uint8_t maxMessagesCounter)
@@ -234,11 +354,11 @@ void star::core::device::DeviceContext::handleCompleteMessages(const uint8_t max
     if (maxMessagesCounter == 0)
     {
         std::optional<job::complete_tasks::CompleteTask> complete =
-            m_taskManager.getCompleteMessages()->getQueuedTask();
+            m_taskManager->getCompleteMessages()->getQueuedTask();
         while (complete.has_value())
         {
             processCompleteMessage(std::move(complete.value()));
-            complete = m_taskManager.getCompleteMessages()->getQueuedTask();
+            complete = m_taskManager->getCompleteMessages()->getQueuedTask();
         }
     }
 }
@@ -247,9 +367,9 @@ void star::core::device::DeviceContext::processCompleteMessage(job::complete_tas
 {
 
     completeTask.run(job::complete_tasks::EngineContext{.device = &m_device,
-                                                        .taskSystem = &m_taskManager,
+                                                        .taskSystem = m_taskManager.get(),
                                                         .eventBus = &m_eventBus,
-                                                        .graphicsManagers = &m_graphicsManagers});
+                                                        .graphicsManagers = m_graphicsManagers.get()});
 }
 
 void star::core::device::DeviceContext::shutdownServices()
@@ -281,9 +401,9 @@ void star::core::device::DeviceContext::setAllServiceParameters()
                                    m_device,
                                    m_eventBus,
                                    m_commandBus,
-                                   m_taskManager,
+                                   *m_taskManager,
                                    nullptr,
-                                   m_graphicsManagers,
+                                   *m_graphicsManagers,
                                    *m_commandBufferManager,
                                    *m_renderResourceManager,
                                    frameTracker().getSetup(),
@@ -305,9 +425,9 @@ void star::core::device::DeviceContext::initServices(core::WorkerPool &pool, std
                                    m_device,
                                    m_eventBus,
                                    m_commandBus,
-                                   m_taskManager,
+                                   *m_taskManager,
                                    nullptr,
-                                   m_graphicsManagers,
+                                   *m_graphicsManagers,
                                    *m_commandBufferManager,
                                    *m_renderResourceManager,
                                    frameSetup,
@@ -332,7 +452,7 @@ std::vector<star::Handle> star::core::device::DeviceContext::processAvailableQue
 
         for (auto &queue : family.getQueues())
         {
-            auto record = m_graphicsManagers.queueManager.submit({queue});
+            auto record = m_graphicsManagers->queueManager.submit({queue});
             handles.emplace_back(std::move(record));
         }
     }
@@ -369,7 +489,7 @@ star::Handle star::core::device::DeviceContext::getQueueOfType(
 {
     for (const auto &handle : allQueueHandles)
     {
-        const auto &queue = m_graphicsManagers.queueManager.get(handle)->queue;
+        const auto &queue = m_graphicsManagers->queueManager.get(handle)->queue;
         if (queueFamilyIndsToAvoid == nullptr ||
             (queueFamilyIndsToAvoid != nullptr && !queueFamilyIndsToAvoid->contains(queue.getParentQueueFamilyIndex())))
         {
@@ -402,14 +522,14 @@ absl::flat_hash_map<star::Queue_Type, star::Handle> star::core::device::DeviceCo
     {
         selectedQueues.insert(
             std::make_pair<star::Queue_Type, star::Handle>(star::Queue_Type::Tpresent, Handle(selected)));
-        selectedFamilyInds.insert(m_graphicsManagers.queueManager.get(selected)->queue.getParentQueueFamilyIndex());
+        selectedFamilyInds.insert(m_graphicsManagers->queueManager.get(selected)->queue.getParentQueueFamilyIndex());
     }
 
     // try and select graphics shared with present if present
     if (!selectedQueues.empty())
     {
         // check if the present queue supports graphics
-        const auto *record = m_graphicsManagers.queueManager.get(selected);
+        const auto *record = m_graphicsManagers->queueManager.get(selected);
         if (record->queue.isCompatibleWith(EnumToQueueFlags(star::Queue_Type::Tgraphics)))
 
             selectedQueues.insert(
@@ -427,7 +547,7 @@ absl::flat_hash_map<star::Queue_Type, star::Handle> star::core::device::DeviceCo
         // dedicated graphics family
         selectedQueues.insert(
             std::make_pair<star::Queue_Type, star::Handle>(star::Queue_Type::Tgraphics, Handle(selected)));
-        selectedFamilyInds.insert(m_graphicsManagers.queueManager.get(selected)->queue.getParentQueueFamilyIndex());
+        selectedFamilyInds.insert(m_graphicsManagers->queueManager.get(selected)->queue.getParentQueueFamilyIndex());
 
         selectedQueues.insert(std::make_pair(star::Queue_Type::Ttransfer, Handle(selected)));
     }
@@ -438,7 +558,7 @@ absl::flat_hash_map<star::Queue_Type, star::Handle> star::core::device::DeviceCo
     {
         auto pair = std::make_pair<star::Queue_Type, star::Handle>(star::Queue_Type::Tcompute, Handle(computeSelected));
         selectedQueues.insert(std::move(pair));
-        selectedFamilyInds.insert(m_graphicsManagers.queueManager.get(selected)->queue.getParentQueueFamilyIndex());
+        selectedFamilyInds.insert(m_graphicsManagers->queueManager.get(selected)->queue.getParentQueueFamilyIndex());
     }
     else
     {

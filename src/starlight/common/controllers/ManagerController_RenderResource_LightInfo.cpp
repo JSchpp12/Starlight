@@ -1,6 +1,7 @@
 #include "ManagerController_RenderResource_LightInfo.hpp"
 
 #include "TransferRequest_LightInfo.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
 
 std::unique_ptr<star::TransferRequest::Buffer> star::ManagerController::RenderResource::LightInfo::
