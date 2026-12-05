@@ -1,5 +1,5 @@
 ﻿
-cmake_minimum_required (VERSION 3.26)
+cmake_minimum_required (VERSION 4.0)
 
 SET(STARLIGHT_NAME "starlight")
 project(${STARLIGHT_NAME}
@@ -725,8 +725,6 @@ target_include_directories(${STARLIGHT_NAME}
 if (MSVC)
     target_compile_options(${STARLIGHT_NAME} PRIVATE
         /bigobj
-        /MP
-        /EHsc
         /Zc:__cplusplus
     )
 endif()
