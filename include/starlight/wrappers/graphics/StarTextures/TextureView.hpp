@@ -78,9 +78,9 @@ class TextureView
   public:
     TextureView() = default;
 
-    /// Add a created view. The first view is stored inline; a second view promotes the storage to MultipleViews, even
-    /// when it shares the format (a different view type is enough).
-    TextureView &addView(vk::Format format, vk::ImageViewType viewType, vk::ImageView view);
+    /// @brief Add a created view, returning true on success and false when the view could not be stored (a view for
+    /// the format and view type pair already exists, or storage allocation failed).
+    bool addView(vk::Format format, vk::ImageViewType viewType, vk::ImageView view) noexcept;
 
     /// @brief True when a view exists for the exact format and view type pair.
     bool contains(vk::Format format, vk::ImageViewType viewType) const;

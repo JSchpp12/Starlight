@@ -1,11 +1,13 @@
 #pragma once
 
+#include "starlight/factory/TextureFactoryError.hpp"
 #include "starlight/wrappers/graphics/StarTextures/Texture.hpp"
 
 #include <star_common/Maker.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <expected>
 #include <memory>
 #include <optional>
@@ -30,13 +32,10 @@ struct TextureMakeError
 
     Cause cause;
     std::string detail;
-    /// @brief Number of textures make() constructed at dst before the failure. Slots [0, built) hold live textures; the
-    /// remaining slots hold whatever was there before the call.
-    size_t built = 0;
 };
 
 /// @brief Builds a texture from either a newly allocated Vulkan image or an already existing Vulkan image.
-struct MakeTexture : public star::common::Maker<star::StarTextures::Texture, TextureMakeError>
+struct MakeTexture : public star::common::Maker<MakeTexture, star::StarTextures::Texture, TextureMakeError>
 {
     MakeTexture(core::device::StarDevice &device, const vk::Image &vulkanImage);
 
@@ -61,15 +60,16 @@ struct MakeTexture : public star::common::Maker<star::StarTextures::Texture, Tex
     /// @brief Resolution of an externally managed image. Required when building from an existing image.
     MakeTexture &setResolution(vk::Extent3D resolution);
 
-    /// @brief Build num textures in place at dst.
-    /// @return The number of textures built, or an error whose `built` member reports how many  textures were
-    /// constructed at dst before the failure. The maker destroys nothing on error; the caller is responsible for
-    /// destroying the constructed prefix.
-    [[nodiscard]] std::expected<size_t, TextureMakeError> make(star::StarTextures::Texture *dst,
-                                                               size_t num) noexcept override;
+    /// @brief Framework hooks for the shared make() implementation in star_common/Maker.hpp: produce builds
+    /// one texture (configuration pre-checks report their errors here too) and mapException classifies an
+    /// exception escaping produce. Not intended for direct use by callers of make.
+    [[nodiscard]] std::expected<star::StarTextures::Texture, TextureMakeError> produce();
+
+    [[nodiscard]] TextureMakeError mapException(std::exception_ptr exception);
 
   private:
-    star::StarTextures::Texture createTexture();
+    std::expected<star::StarTextures::Texture, star::StarTextures::TextureFactory::TextureFactoryError>
+    createTexture() noexcept;
 
     core::device::StarDevice &m_device;
     std::optional<vk::Format> m_format = std::nullopt;

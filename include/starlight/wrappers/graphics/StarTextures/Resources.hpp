@@ -20,7 +20,7 @@ class Resources
     Resources(const vk::Image &image);
     Resources(const vk::Image &image, const TextureView &views);
     Resources(const vk::Image &image, const TextureView &views, const vk::Sampler &sampler);
-    virtual ~Resources() = default; 
+    virtual ~Resources() = default;
     Resources(const Resources &) = delete;
     Resources &operator=(const Resources &) = delete;
     Resources(Resources &&) = default;

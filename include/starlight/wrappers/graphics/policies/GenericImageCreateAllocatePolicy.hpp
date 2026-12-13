@@ -1,14 +1,15 @@
 #pragma once
 
 #include "graphics/StarTextures/Texture.hpp"
+#include "starlight/core/Exceptions.hpp"
 #include "starlight/factory/TextureFactory.hpp"
+
+#include <string>
 
 namespace star::wrappers::graphics::policies
 {
 struct GenericImageCreateAllocatePolicy
 {
-    using Object = star::StarTextures::Texture;
-
     vk::Extent3D extent;
     vk::Format format;
     vk::ImageType imageType{vk::ImageType::e2D};
@@ -18,7 +19,7 @@ struct GenericImageCreateAllocatePolicy
     mutable VmaAllocator allocator;
     star::core::device::StarDevice *device = nullptr;
 
-    Object create() const
+    star::StarTextures::Texture create() const
     {
         auto createInfo = vk::ImageCreateInfo()
                               .setExtent(extent)
@@ -31,11 +32,27 @@ struct GenericImageCreateAllocatePolicy
                               .setSamples(vk::SampleCountFlagBits::e1)
                               .setSharingMode(vk::SharingMode::eExclusive);
 
-        const auto resources = star::StarTextures::TextureFactory::CreateResource(
+        auto resources = star::StarTextures::TextureFactory::CreateResource(
             *device, format, allocator, allocationCreateInfo, createInfo, allocationName);
         const uint32_t mipmapLevels = createInfo.mipLevels;
 
-        return Object(resources, format, mipmapLevels, createInfo.extent);
+        if (!resources.has_value())
+        {
+            const star::StarTextures::TextureFactory::TextureFactoryError &error = resources.error();
+
+            std::string message = "Failed to create image resource '" + allocationName +
+                                  "': TextureFactoryError kind " + std::to_string(static_cast<int>(error.kind));
+
+            // eSuccess means the failure did not come from a Vulkan call, so only report an actual Vulkan result.
+            if (error.result != vk::Result::eSuccess)
+            {
+                message += " (vk::Result: " + vk::to_string(error.result) + ")";
+            }
+
+            STAR_THROW(message);
+        }
+
+        return star::StarTextures::Texture(resources.value(), format, mipmapLevels, createInfo.extent);
     }
 };
 } // namespace star::wrappers::graphics::policies

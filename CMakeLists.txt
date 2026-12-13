@@ -1,4 +1,4 @@
-﻿cmake_minimum_required (VERSION 4.0)
+﻿cmake_minimum_required (VERSION 3.20)
 
 SET(STARLIGHT_NAME "starlight")
 project(${STARLIGHT_NAME}
@@ -10,6 +10,12 @@ include(CheckIncludeFile)
 set(CMAKE_FIND_PACKAGE_PREFER_CONFIG TRUE)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# FindBoost module removal (CMake 3.30+): keep NEW behavior (Config-mode only)
+# even though this file's cmake_minimum_required floor is below 3.30.
+if(POLICY CMP0167)
+    cmake_policy(SET CMP0167 NEW)
+endif()
 
 option(STARLIGHT_BUILD_TESTS "Build starlight unit tests" OFF)
 

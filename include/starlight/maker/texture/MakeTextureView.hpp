@@ -1,5 +1,6 @@
 #pragma once
 
+#include "starlight/factory/TextureFactoryError.hpp"
 #include "starlight/wrappers/graphics/StarTextures/TextureView.hpp"
 
 #include <star_common/Maker.hpp>
@@ -8,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <expected>
 #include <string>
 #include <vector>
@@ -31,13 +33,11 @@ struct TextureViewMakeError
 
     Cause cause;
     std::string detail;
-    /// @brief Number of texture views make() constructed at dst before the failure. Slots [0, built) hold live views;
-    /// the remaining slots hold whatever was there before the call.
-    size_t built = 0;
 };
 
 /// @brief Accumulates image view create information and builds TextureView objects for a given image.
-class MakeTextureView : public star::common::Maker<star::StarTextures::TextureView, TextureViewMakeError>
+class MakeTextureView
+    : public star::common::Maker<MakeTextureView, star::StarTextures::TextureView, TextureViewMakeError>
 {
   public:
     explicit MakeTextureView(core::device::StarDevice &device);
@@ -54,14 +54,16 @@ class MakeTextureView : public star::common::Maker<star::StarTextures::TextureVi
     /// @brief Set the base name used to label the created views for the validation layers.
     MakeTextureView &setDebugName(std::string debugName);
 
-    /// @brief Build num texture views in place at dst.
-    /// @return The number of views built, or an error whose `built` member reports how many views were constructed
-    ///         at dst before the failure.
-    [[nodiscard]] std::expected<size_t, TextureViewMakeError> make(star::StarTextures::TextureView *dst,
-                                                                   size_t num) noexcept override;
+    /// @brief Framework hooks for the shared make() implementation in star_common/Maker.hpp: produce builds
+    /// one texture view (configuration pre-checks report their errors here too) and mapException classifies
+    /// an exception escaping produce. Not intended for direct use by callers of make.
+    [[nodiscard]] std::expected<star::StarTextures::TextureView, TextureViewMakeError> produce();
+
+    [[nodiscard]] TextureViewMakeError mapException(std::exception_ptr exception);
 
   private:
-    star::StarTextures::TextureView createView();
+    std::expected<star::StarTextures::TextureView, star::StarTextures::TextureFactory::TextureFactoryError>
+    createView() noexcept;
 
     core::device::StarDevice &m_device;
     vk::Image m_image{VK_NULL_HANDLE};

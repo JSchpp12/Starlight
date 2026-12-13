@@ -23,7 +23,7 @@ inline uint16_t GetIOTaskTypeTag()
     return id;
 }
 
-static std::filesystem::path ResolveForIo(const star::io::PathResolver &pathResolver,
+inline std::filesystem::path ResolveForIo(const star::io::PathResolver &pathResolver,
                                           const std::filesystem::path &candidate, star::io::PathKind kind,
                                           std::string_view operation) noexcept
 {

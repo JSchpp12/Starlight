@@ -5,31 +5,52 @@
 
 namespace star::StarTextures
 {
-TextureView &TextureView::addView(vk::Format format, vk::ImageViewType viewType, vk::ImageView view)
+bool TextureView::addView(vk::Format format, vk::ImageViewType viewType, vk::ImageView view) noexcept
 {
     const ViewKey key{format, viewType};
 
-    if (std::holds_alternative<NoView>(m_views))
+    try
     {
-        // First view for this texture, keep it inline.
-        m_views = SingleView{key, view};
+        if (std::holds_alternative<NoView>(m_views))
+        {
+            // First view for this texture, keep it inline.
+            m_views = SingleView{key, view};
+        }
+        else if (const auto *single = std::get_if<SingleView>(&m_views))
+        {
+            // Already holding one view, promote to multiple. A second view of the same format with a different view
+            // type (e.g. a 2D-array storage view alongside a cube sampling view) lands here too.
+            MultipleViews multiple;
+            if (single->getKey() == key)
+            {
+                return false;
+            }
+
+            // move over inline
+            multiple.samplingKey = single->getKey();
+            multiple.views.emplace(single->getKey(), single->getView());
+
+            // add new
+            multiple.views.emplace(key, view);
+            m_views = std::move(multiple);
+        }
+        else
+        {
+            MultipleViews &multiple = std::get<MultipleViews>(m_views);
+            if (multiple.views.contains(key))
+            {
+                return false;
+            }
+            std::get<MultipleViews>(m_views).views.emplace(key, view);
+        }
     }
-    else if (const auto *single = std::get_if<SingleView>(&m_views))
+    catch (...)
     {
-        // Already holding one view, promote to multiple. A second view of the same format with a different view type
-        // (e.g. a 2D-array storage view alongside a cube sampling view) lands here too.
-        MultipleViews multiple;
-        multiple.samplingKey = single->getKey();
-        multiple.views.emplace(single->getKey(), single->getView());
-        multiple.views.emplace(key, view);
-        m_views = std::move(multiple);
-    }
-    else
-    {
-        std::get<MultipleViews>(m_views).views.emplace(key, view);
+        // Nothing was stored, so the view still belongs to the caller.
+        return false;
     }
 
-    return *this;
+    return true;
 }
 
 bool TextureView::contains(vk::Format format, vk::ImageViewType viewType) const
@@ -139,32 +160,31 @@ vk::ImageView TextureView::get(vk::Format format) const
 
 void TextureView::destroy(vk::Device &device)
 {
-    std::visit(
-        [&device](const auto &holder) {
-            using T = std::decay_t<decltype(holder)>;
-            if constexpr (std::is_same_v<T, NoView>)
+    auto destroy = [&device](const auto &holder) {
+        using T = std::decay_t<decltype(holder)>;
+        if constexpr (std::is_same_v<T, NoView>)
+        {
+            // Nothing to destroy.
+        }
+        else if constexpr (std::is_same_v<T, SingleView>)
+        {
+            if (holder.getView())
             {
-                // Nothing to destroy.
+                device.destroyImageView(holder.getView());
             }
-            else if constexpr (std::is_same_v<T, SingleView>)
+        }
+        else
+        {
+            for (const auto &entry : holder.views)
             {
-                if (holder.getView())
+                if (entry.second)
                 {
-                    device.destroyImageView(holder.getView());
+                    device.destroyImageView(entry.second);
                 }
             }
-            else
-            {
-                for (const auto &entry : holder.views)
-                {
-                    if (entry.second)
-                    {
-                        device.destroyImageView(entry.second);
-                    }
-                }
-            }
-        },
-        m_views);
+        }
+    };
+    std::visit(destroy, m_views);
 
     m_views = NoView{};
 }
