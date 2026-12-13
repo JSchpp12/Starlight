@@ -5,6 +5,8 @@
 #include "ManagerController_RenderResource_LightList.hpp"
 #include "ManagerRenderResource.hpp"
 #include "core/device/DeviceContext.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
+#include "core/device/managers/Image.hpp"
 #include "core/device/system/event/ManagerRequest.hpp"
 #include "core/helper/command_buffer/CommandBufferHelpers.hpp"
 #include "core/renderer/DescriptorRecipe.hpp"

@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <expected>
 #include <optional>
 #include <string>
@@ -25,13 +26,10 @@ struct BufferMakeError
 
     Cause cause;
     std::string detail;
-    /// @brief Number of buffers make() constructed at dst before the failure. Slots [0, built) hold live buffers; the
-    /// remaining slots hold whatever was there before the call.
-    size_t built = 0;
 };
 
 /// @brief Builds a buffer from a newly allocated Vulkan buffer.
-struct MakeBuffer : public star::common::Maker<star::StarBuffers::Buffer, BufferMakeError>
+struct MakeBuffer : public star::common::Maker<MakeBuffer, star::StarBuffers::Buffer, BufferMakeError>
 {
     explicit MakeBuffer(core::device::StarDevice &device);
 
@@ -44,11 +42,12 @@ struct MakeBuffer : public star::common::Maker<star::StarBuffers::Buffer, Buffer
 
     MakeBuffer &setMinOffsetAlignment(vk::DeviceSize nMinOffsetAlignment);
 
-    /// @brief Build num buffers in place at dst.
-    /// @return The number of buffers built, or an error whose `built` member reports how many buffers were constructed
-    /// at dst before the failure.
-    [[nodiscard]] std::expected<size_t, BufferMakeError> make(star::StarBuffers::Buffer *dst,
-                                                              size_t num) noexcept override;
+    /// @brief Framework hooks for the shared make() implementation in star_common/Maker.hpp: produce builds
+    /// one buffer (configuration pre-checks report their errors here too) and mapException classifies an
+    /// exception escaping produce. Not intended for direct use by callers of make.
+    [[nodiscard]] std::expected<star::StarBuffers::Buffer, BufferMakeError> produce();
+
+    [[nodiscard]] BufferMakeError mapException(std::exception_ptr exception);
 
   private:
     star::StarBuffers::Buffer createBuffer();

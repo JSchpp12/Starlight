@@ -4,6 +4,8 @@
 #include "core/helper/queue/QueueHelpers.hpp"
 #include "starlight/event/PassCPURecordingWaitResolved.hpp"
 
+#include <absl/container/flat_hash_map.h>
+
 #include <exception>
 #include <set>
 #include <star_common/EventBus.hpp>

@@ -1,5 +1,7 @@
 #include "starlight/object/BasicObject.hpp"
 
+#include "core/device/managers/GraphicsContainer.hpp"
+#include "managers/ManagerRenderResource.hpp"
 #include "starlight/common/materials/BumpMaterial.hpp"
 #include "starlight/common/materials/TextureMaterial.hpp"
 #include "starlight/common/materials/VertColorMaterial.hpp"
@@ -14,6 +16,7 @@
 #include "TransferRequest_VertInfo.hpp"
 #include "VertColorMaterial.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
+#include "core/logging/LoggingFactory.hpp"
 
 #include <star_common/helper/CastHelpers.hpp>
 

@@ -3,16 +3,46 @@
 #include "starlight/core/device/StarDevice.hpp"
 #include "starlight/factory/TextureFactory.hpp"
 
-#include <new>
-#include <stdexcept>
+#include <exception>
+#include <expected>
 #include <utility>
 
 namespace star::maker::texture
 {
-static std::unexpected<TextureViewMakeError> Err(TextureViewMakeError::Cause cause, std::string detail,
-                                                 size_t built = 0)
+static TextureViewMakeError::Cause ToCause(star::StarTextures::TextureFactory::TextureFactoryError::Kind kind)
 {
-    return std::unexpected(TextureViewMakeError{cause, std::move(detail), built});
+    using Kind = star::StarTextures::TextureFactory::TextureFactoryError::Kind;
+
+    switch (kind)
+    {
+    case Kind::out_of_memory:
+        return TextureViewMakeError::Cause::out_of_memory;
+    case Kind::device_lost:
+        return TextureViewMakeError::Cause::device_lost;
+    case Kind::invalid_config:
+    case Kind::unsupported_format:
+    case Kind::unknown:
+    default:
+        return TextureViewMakeError::Cause::invalid_config;
+    }
+}
+
+static const char *Detail(star::StarTextures::TextureFactory::TextureFactoryError::Kind kind)
+{
+    using Kind = star::StarTextures::TextureFactory::TextureFactoryError::Kind;
+
+    switch (kind)
+    {
+    case Kind::out_of_memory:
+        return "Failed to allocate memory for texture view";
+    case Kind::device_lost:
+        return "The device was lost while creating the texture view";
+    case Kind::invalid_config:
+    case Kind::unsupported_format:
+    case Kind::unknown:
+    default:
+        return "Unknown error while creating texture view";
+    }
 }
 
 MakeTextureView::MakeTextureView(core::device::StarDevice &device) : m_device(device)
@@ -43,59 +73,66 @@ MakeTextureView &MakeTextureView::setDebugName(std::string debugName)
     return *this;
 }
 
-std::expected<size_t, TextureViewMakeError> MakeTextureView::make(star::StarTextures::TextureView *dst,
-                                                                  size_t num) noexcept
+std::expected<star::StarTextures::TextureView, TextureViewMakeError> MakeTextureView::produce()
 {
     if (m_image == VK_NULL_HANDLE)
     {
-        return Err(TextureViewMakeError::Cause::invalid_config, "Image must be set before building a texture view");
+        return std::unexpected(TextureViewMakeError{TextureViewMakeError::Cause::invalid_config,
+                                                    "Image must be set before building a texture view"});
     }
 
-    size_t created = 0;
+    std::expected<star::StarTextures::TextureView, star::StarTextures::TextureFactory::TextureFactoryError> view =
+        createView();
+    if (!view)
+    {
+        return std::unexpected(TextureViewMakeError{ToCause(view.error().kind), Detail(view.error().kind)});
+    }
+
+    return std::move(*view);
+}
+
+TextureViewMakeError MakeTextureView::mapException(std::exception_ptr exception)
+{
     try
     {
-        for (; created < num; ++created)
-        {
-            new (dst + created) star::StarTextures::TextureView(createView());
-        }
+        std::rethrow_exception(std::move(exception));
     }
     catch (const vk::OutOfHostMemoryError &e)
     {
-        return Err(TextureViewMakeError::Cause::out_of_memory, e.what(), created);
+        return {TextureViewMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::OutOfDeviceMemoryError &e)
     {
-        return Err(TextureViewMakeError::Cause::out_of_memory, e.what(), created);
+        return {TextureViewMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::OutOfPoolMemoryError &e)
     {
-        return Err(TextureViewMakeError::Cause::out_of_memory, e.what(), created);
+        return {TextureViewMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::MemoryMapFailedError &e)
     {
-        return Err(TextureViewMakeError::Cause::out_of_memory, e.what(), created);
+        return {TextureViewMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::DeviceLostError &e)
     {
-        return Err(TextureViewMakeError::Cause::device_lost, e.what(), created);
+        return {TextureViewMakeError::Cause::device_lost, e.what()};
     }
     catch (const std::bad_alloc &)
     {
-        return Err(TextureViewMakeError::Cause::out_of_memory, "Failed to allocate memory for texture view", created);
+        return {TextureViewMakeError::Cause::out_of_memory, "Failed to allocate memory for texture view"};
     }
     catch (const std::exception &e)
     {
-        return Err(TextureViewMakeError::Cause::invalid_config, e.what(), created);
+        return {TextureViewMakeError::Cause::invalid_config, e.what()};
     }
     catch (...)
     {
-        return Err(TextureViewMakeError::Cause::invalid_config, "Unknown error while creating texture view", created);
+        return {TextureViewMakeError::Cause::invalid_config, "Unknown error while creating texture view"};
     }
-
-    return created;
 }
 
-star::StarTextures::TextureView MakeTextureView::createView()
+std::expected<star::StarTextures::TextureView, star::StarTextures::TextureFactory::TextureFactoryError>
+MakeTextureView::createView() noexcept
 {
     return star::StarTextures::TextureFactory::CreateViews(m_device, m_image, m_views, m_mipmapLevels, m_debugName);
 }

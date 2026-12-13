@@ -1,7 +1,9 @@
 #include "starlight/material/InstanceColorMaterial.hpp"
 
-#include "core/helper/queue/QueueHelpers.hpp"
 #include "core/device/DeviceContext.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
+#include "core/helper/queue/QueueHelpers.hpp"
+#include "managers/ManagerRenderResource.hpp"
 #include "starlight/common/buffers/TransferRequest_InstanceColorInfo.hpp"
 
 namespace star::material

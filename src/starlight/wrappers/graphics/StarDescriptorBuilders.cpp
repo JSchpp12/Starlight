@@ -1,5 +1,6 @@
 #include "StarDescriptorBuilders.hpp"
 
+#include "core/logging/LoggingFactory.hpp"
 #include "starlight/core/Exceptions.hpp"
 
 namespace star

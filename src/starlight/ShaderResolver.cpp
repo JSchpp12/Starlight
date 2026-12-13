@@ -2,6 +2,8 @@
 
 #include "starlight/command/shader/CreateShader.hpp"
 
+#include <absl/container/flat_hash_map.h>
+
 #include <cassert>
 
 namespace star

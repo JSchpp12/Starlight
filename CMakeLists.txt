@@ -1,16 +1,21 @@
-﻿
-cmake_minimum_required (VERSION 3.26)
+﻿cmake_minimum_required (VERSION 3.20)
 
 SET(STARLIGHT_NAME "starlight")
 project(${STARLIGHT_NAME}
     LANGUAGES C CXX
-    VERSION 1.6.6
+    VERSION 1.7.0
 )
 
 include(CheckIncludeFile)
 set(CMAKE_FIND_PACKAGE_PREFER_CONFIG TRUE)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# FindBoost module removal (CMake 3.30+): keep NEW behavior (Config-mode only)
+# even though this file's cmake_minimum_required floor is below 3.30.
+if(POLICY CMP0167)
+    cmake_policy(SET CMP0167 NEW)
+endif()
 
 option(STARLIGHT_BUILD_TESTS "Build starlight unit tests" OFF)
 
@@ -96,6 +101,7 @@ set(${STARLIGHT_NAME}_SOURCE
     "src/starlight/command/headless_render_result_write/GetFileNameForFrame.cpp"
     "src/starlight/command/headless_render_result_write/GetSetOutputDir.cpp"
     "src/starlight/core/logging/LoggingFactory.cpp"
+    "src/starlight/core/ExceptionsFactory.cpp"
     "src/starlight/core/logging/LoggerFileBackend.cpp"
     "src/starlight/core/renderer/FrameData.cpp"
     "src/starlight/core/renderer/DescriptorRecipe.cpp"
@@ -598,6 +604,7 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/policy/event/ListenForMaterialSwapRolledBack.hpp"
     "include/starlight/policy/event/ListenForMaterialSwapCommitted.hpp"
     "include/starlight/core/Exceptions.hpp"
+    "include/starlight/core/ExceptionsFactory.hpp"
     "include/starlight/setup/RenderResourceSetup.hpp"
     "include/starlight/common/entities/Light.hpp"
     #header only
@@ -661,8 +668,8 @@ set(${STARLIGHT_NAME}_INCLUDE_DIRS
 #     if(COMMAND star_add_pch)
 #         star_add_pch(<target>)
 #     endif()
-# include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/StarVulkanPch.cmake")
-# star_add_pch(${STARLIGHT_NAME})
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/StarVulkanPch.cmake")
+star_add_pch(${STARLIGHT_NAME})
 
 target_link_libraries(${STARLIGHT_NAME}
     PUBLIC
@@ -723,8 +730,6 @@ target_include_directories(${STARLIGHT_NAME}
 if (MSVC)
     target_compile_options(${STARLIGHT_NAME} PRIVATE
         /bigobj
-        /MP
-        /EHsc
         /Zc:__cplusplus
     )
 endif()

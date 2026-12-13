@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/device/managers/ManagerCommandBuffer.hpp"
 #include "core/renderer/FrameData.hpp"
 #include "core/renderer/RenderTargets.hpp"
 #include "core/renderer/RenderingTargetInfo.hpp"
@@ -12,6 +13,11 @@
 #include <memory>
 #include <optional>
 #include <vector>
+
+namespace star::core::device
+{
+class DeviceContext;
+}
 
 namespace star::core::renderer
 {

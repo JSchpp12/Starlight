@@ -1,5 +1,6 @@
 #include "core/renderer/RendererBase.hpp"
 
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "core/graphics/GPUWorkSyncInfo.hpp"
 #include "starlight/command/command_order/DeclarePass.hpp"
 #include "starlight/command/command_order/GetPassInfo.hpp"

@@ -4,10 +4,14 @@
 #include "starlight/object/StarObject.hpp"
 #include "starlight/primitive/cube/CubeDesc.hpp"
 #include <StarMesh.hpp>
-#include <device/DeviceContext.hpp>
 
 #include <optional>
 #include <vector>
+
+namespace star::core::device
+{
+class DeviceContext;
+}
 
 namespace star::primitive
 {

@@ -2,6 +2,7 @@
 
 #include "core/device/DeviceContext.hpp"
 #include "core/device/managers/Image.hpp"
+#include "managers/ManagerRenderResource.hpp"
 
 namespace star::core::renderer
 {
@@ -49,7 +50,7 @@ void RenderingContext::onManagerReservedMemoryUpdate(const star::event::ManagerR
     }
 }
 
-void RenderingContext::addBufferToRenderingContext(star::core::device::DeviceContext& context, const Handle& handle)
+void RenderingContext::addBufferToRenderingContext(star::core::device::DeviceContext &context, const Handle &handle)
 {
     assert(handle.getType() ==
            common::HandleTypeRegistry::instance().getType(common::special_types::BufferTypeName).value());

@@ -7,6 +7,8 @@
 #include "starlight/service/InitParameters.hpp"
 #include "starlight/service/detail/scene_loader/SceneObjectTracker.hpp"
 
+#include <absl/container/flat_hash_map.h>
+
 namespace star::service
 {
 class IOService;

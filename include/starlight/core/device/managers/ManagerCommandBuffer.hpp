@@ -9,6 +9,8 @@
 #include <star_common/FrameTracker.hpp>
 #include <star_common/Handle.hpp>
 
+#include <absl/container/flat_hash_map.h>
+
 #include <functional>
 #include <stack>
 #include <unordered_map>

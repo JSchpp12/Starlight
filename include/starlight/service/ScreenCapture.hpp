@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/WorkerPool.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "detail/screen_capture/CalleeRenderDependencies.hpp"
 #include "detail/screen_capture/Common.hpp"
 #include "detail/screen_capture/CopyPlan.hpp"
@@ -117,7 +119,7 @@ class ScreenCapture
         const size_t goal = m_numWorkers;
         {
             std::string msg = "Num workers for image capture: " + std::to_string(goal);
-            star::core::info(msg);
+            star::core::logging::info(msg);
         }
 
         if (goal == 0)

@@ -1,6 +1,7 @@
 #include "ManagerController_RenderResource_GlobalInfo.hpp"
 
 #include "TransferRequest_GlobalInfo.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
 
 star::ManagerController::RenderResource::GlobalInfo::GlobalInfo(std::shared_ptr<StarCamera> camera) : camera(camera)

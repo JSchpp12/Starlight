@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/device/managers/Semaphore.hpp"
 #include "starlight/command/command_order/DeclareDependency.hpp"
 #include "starlight/command/command_order/DeclarePass.hpp"
 #include "starlight/command/command_order/ForceCPURecordingWait.hpp"

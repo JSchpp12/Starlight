@@ -3,31 +3,44 @@
 #include "StarTextures/AllocatedResources.hpp"
 #include "StarTextures/FormatInfo.hpp"
 #include "logging/LoggingFactory.hpp"
-#include "starlight/core/Exceptions.hpp"
 
 #include <algorithm>
 #include <cassert>
+#include <expected>
 #include <memory>
-#include <sstream>
-#include <string_view>
+#include <new>
+#include <optional>
+#include <string>
+#include <utility>
 
 namespace star::StarTextures::TextureFactory
 {
-static void LogImageCreateFailure(const vk::Result &result)
+static TextureFactoryError::Kind ClassifyResult(vk::Result result) noexcept
 {
-    std::ostringstream oss;
-    oss << "Failed to create image with Vulkan error: ";
-
-    if (result == vk::Result::eErrorFeatureNotPresent)
+    switch (result)
     {
-        oss << "eErrorFeatureNotPresent";
+    case vk::Result::eErrorOutOfHostMemory:
+    case vk::Result::eErrorOutOfDeviceMemory:
+    case vk::Result::eErrorOutOfPoolMemory:
+    case vk::Result::eErrorMemoryMapFailed:
+        return TextureFactoryError::Kind::out_of_memory;
+    case vk::Result::eErrorDeviceLost:
+        return TextureFactoryError::Kind::device_lost;
+    case vk::Result::eErrorFormatNotSupported:
+    case vk::Result::eErrorImageUsageNotSupportedKHR:
+        return TextureFactoryError::Kind::unsupported_format;
+    case vk::Result::eErrorUnknown:
+        return TextureFactoryError::Kind::unknown;
+    default:
+        return TextureFactoryError::Kind::invalid_config;
     }
-    else
-    {
-        oss << "Undefined error";
-    }
+}
 
-    core::logging::log(boost::log::trivial::error, oss.str());
+static TextureFactoryError MakeError(vk::Result result) noexcept
+{
+    // Preserve the exact Vulkan result alongside the coarse classification so callers can distinguish, for example,
+    // an unsupported format from a malformed create info or an unexpected driver failure.
+    return TextureFactoryError{ClassifyResult(result), result};
 }
 
 static void LogTextureAllocation(const std::string &name, const vk::Format &format,
@@ -47,7 +60,7 @@ static void LogExternalTextureWrap(const std::string &name, const vk::Format &fo
                          ", usage=externally managed, mipLevels=", mipLevels);
 }
 
-static void VerifyImageCreateInfo(const vk::ImageCreateInfo &createInfo)
+static void VerifyImageCreateInfo(const vk::ImageCreateInfo &createInfo) noexcept
 {
     assert(createInfo.extent.width != 0 && "width cannot be 0");
     assert(createInfo.extent.height != 0 && "height cannot be 0");
@@ -62,13 +75,14 @@ static void VerifyImageCreateInfo(const vk::ImageCreateInfo &createInfo)
                "Must have indices defined for shared resource");
 }
 
-static void CreateAllocation(core::device::StarDevice &device, const vk::Format &baseFormat, VmaAllocator &allocator,
-                             const VmaAllocationCreateInfo &allocationCreateInfo,
-                             const vk::ImageCreateInfo &imageCreateInfo, VmaAllocation &allocation,
-                             vk::Image &textureImage, const std::string &allocationName)
+static std::expected<VmaAllocation, TextureFactoryError> CreateAllocation(
+    core::device::StarDevice &device, const vk::Format &baseFormat, VmaAllocator &allocator,
+    const VmaAllocationCreateInfo &allocationCreateInfo, const vk::ImageCreateInfo &imageCreateInfo,
+    vk::Image &textureImage, const std::string &allocationName) noexcept
 {
     vk::ImageCreateInfo addFormat = vk::ImageCreateInfo(imageCreateInfo).setFormat(baseFormat);
 
+    VmaAllocation allocation = VK_NULL_HANDLE;
     vk::Result result;
     {
         auto tmpResult = vmaCreateImage(allocator, (VkImageCreateInfo *)&addFormat, &allocationCreateInfo,
@@ -78,31 +92,39 @@ static void CreateAllocation(core::device::StarDevice &device, const vk::Format 
 
     if (result != vk::Result::eSuccess)
     {
-        LogImageCreateFailure(result);
-
-        vk::detail::resultCheck(result, "Failed to create image via vmaCreateImage");
+        return std::unexpected(MakeError(result));
     }
 
 #ifndef NDEBUG
-    device.assignDebugName(vk::ObjectType::eImage, (uint64_t)(VkImage)(textureImage), allocationName);
-    const std::string fullAllocationName = std::string(allocationName) + "_ALLOCATION";
-    vmaSetAllocationName(allocator, allocation, fullAllocationName.c_str());
+    try
+    {
+        device.assignDebugName(vk::ObjectType::eImage, (uint64_t)(VkImage)(textureImage), allocationName);
+        vmaSetAllocationName(allocator, allocation, (std::string(allocationName) + "_ALLOCATION").c_str());
+    }
+    catch (...)
+    {
+        vmaDestroyImage(allocator, textureImage, allocation);
+        textureImage = VK_NULL_HANDLE;
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::invalid_config});
+    }
 #endif
+
+    return allocation;
 }
 
-static void VerifyNewAllocation(core::device::StarDevice &device, const Texture::Creators &creators,
-                                const vk::Format &baseFormat)
+static std::optional<TextureFactoryError> VerifyNewAllocation(core::device::StarDevice &device,
+                                                              const Texture::Creators &creators,
+                                                              const vk::Format &baseFormat) noexcept
 {
     // Build the effective create info with the baseFormat that CreateAllocation will actually use
     const vk::ImageCreateInfo effectiveInfo = vk::ImageCreateInfo(creators.createInfo).setFormat(baseFormat);
 
     if (!device.verifyImageCreate(effectiveInfo))
     {
-        std::ostringstream oss;
-        oss << "Hardware does not support creating image with format " << vk::to_string(baseFormat) << ", usage "
-            << vk::to_string(effectiveInfo.usage) << ", tiling " << vk::to_string(effectiveInfo.tiling);
-        throw vk::FormatNotSupportedError(oss.str());
+        return TextureFactoryError{TextureFactoryError::Kind::unsupported_format};
     }
+
+    return std::nullopt;
 }
 
 inline static uint32_t CeilDiv(const uint32_t &width, const uint32_t &height)
@@ -118,9 +140,10 @@ inline static vk::Extent3D GetLevelExtent(const vk::Extent3D &baseExtent, const 
         .setDepth(std::max(1u, baseExtent.depth >> level));
 }
 
-TextureView CreateViews(core::device::StarDevice &device, vk::Image image,
-                        std::span<const vk::ImageViewCreateInfo> viewInfos, uint32_t mipmapLevels,
-                        const std::string &debugName)
+std::expected<TextureView, TextureFactoryError> CreateViews(core::device::StarDevice &device, vk::Image image,
+                                                            std::span<const vk::ImageViewCreateInfo> viewInfos,
+                                                            uint32_t mipmapLevels,
+                                                            const std::string &debugName) noexcept
 {
     TextureView textureView;
 
@@ -128,131 +151,323 @@ TextureView CreateViews(core::device::StarDevice &device, vk::Image image,
     size_t viewIndex = 0;
 #endif
 
-    for (const vk::ImageViewCreateInfo &viewInfo : viewInfos)
+    try
     {
-        if (viewInfo.subresourceRange.levelCount != mipmapLevels)
+        for (const vk::ImageViewCreateInfo &viewInfo : viewInfos)
         {
-            std::ostringstream oss;
-            oss << "ImageViewCreateInfo levelCount (" << viewInfo.subresourceRange.levelCount
-                << ") does not match the texture mipmapLevels (" << mipmapLevels << ")";
-            STAR_THROW(oss.str());
-        }
+            if (viewInfo.subresourceRange.levelCount != mipmapLevels)
+            {
+                textureView.destroy(device.getVulkanDevice());
+                return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::invalid_config});
+            }
 
-        assert(!textureView.contains(viewInfo.format, viewInfo.viewType) &&
-               "Duplicate format and view type requested. Only one view per format/view-type pair is supported");
+            assert(!textureView.contains(viewInfo.format, viewInfo.viewType) &&
+                   "Duplicate format and view type requested. Only one view per format/view-type pair is supported");
 
-        vk::ImageViewCreateInfo info = viewInfo;
-        info.image = image;
+            vk::ImageViewCreateInfo info = viewInfo;
+            info.image = image;
 
-        vk::ImageView view = device.getVulkanDevice().createImageView(info);
+            vk::ImageView view = device.getVulkanDevice().createImageView(info);
+
+            // Store the view before naming it so the outer catch destroys every view created so far.
+            if (!textureView.addView(info.format, info.viewType, view))
+            {
+                device.getVulkanDevice().destroyImageView(view);
+                throw std::bad_alloc{};
+            }
 
 #ifndef NDEBUG
-        if (!debugName.empty())
-        {
-            device.assignDebugName(vk::ObjectType::eImageView, (uint64_t)(VkImageView)(view),
-                                   debugName + "_VIEW_" + std::to_string(viewIndex));
-        }
-        ++viewIndex;
+            if (!debugName.empty())
+            {
+                device.assignDebugName(vk::ObjectType::eImageView, (uint64_t)(VkImageView)(view),
+                                       debugName + "_VIEW_" + std::to_string(viewIndex));
+            }
+            ++viewIndex;
 #endif
-
-        textureView.addView(info.format, info.viewType, view);
+        }
+    }
+    catch (const vk::SystemError &e)
+    {
+        textureView.destroy(device.getVulkanDevice());
+        return std::unexpected(MakeError(static_cast<vk::Result>(e.code().value())));
+    }
+    catch (const std::bad_alloc &)
+    {
+        textureView.destroy(device.getVulkanDevice());
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::out_of_memory});
+    }
+    catch (const std::exception &)
+    {
+        textureView.destroy(device.getVulkanDevice());
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::invalid_config});
+    }
+    catch (...)
+    {
+        textureView.destroy(device.getVulkanDevice());
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::unknown});
     }
 
     return textureView;
 }
 
-std::shared_ptr<Resources> CreateImage(core::device::StarDevice &device, const Texture::Creators &creators,
-                                       const vk::Format &baseFormat)
+std::expected<std::shared_ptr<Resources>, TextureFactoryError> CreateImage(core::device::StarDevice &device,
+                                                                           const Texture::Creators &creators,
+                                                                           const vk::Format &baseFormat) noexcept
 {
-    VerifyNewAllocation(device, creators, baseFormat);
+    if (std::optional<TextureFactoryError> error = VerifyNewAllocation(device, creators, baseFormat))
+    {
+        return std::unexpected(std::move(*error));
+    }
 
     return CreateResource(device, baseFormat, device.getAllocator().get(), creators.allocationCreateInfo,
                           creators.createInfo, creators.allocationName);
 }
 
-std::shared_ptr<Resources> CreateResource(core::device::StarDevice &device, const vk::Format &baseFormat,
-                                          VmaAllocator &allocator, const VmaAllocationCreateInfo &allocationCreateInfo,
-                                          const vk::ImageCreateInfo &imageCreateInfo, const std::string &allocationName)
+std::expected<std::shared_ptr<Resources>, TextureFactoryError> CreateResource(
+    core::device::StarDevice &device, const vk::Format &baseFormat, VmaAllocator &allocator,
+    const VmaAllocationCreateInfo &allocationCreateInfo, const vk::ImageCreateInfo &imageCreateInfo,
+    const std::string &allocationName) noexcept
 {
     VerifyImageCreateInfo(imageCreateInfo);
 
     vk::Image image;
-    VmaAllocation allocation;
+    std::expected<VmaAllocation, TextureFactoryError> allocation =
+        CreateAllocation(device, baseFormat, allocator, allocationCreateInfo, imageCreateInfo, image, allocationName);
+    if (!allocation)
+    {
+        return std::unexpected(std::move(allocation.error()));
+    }
 
-    CreateAllocation(device, baseFormat, allocator, allocationCreateInfo, imageCreateInfo, allocation, image,
-                     allocationName);
-
-    LogTextureAllocation(allocationName, baseFormat, imageCreateInfo);
-
-    return std::make_shared<AllocatedResources>(image, allocation, allocator);
+    try
+    {
+        LogTextureAllocation(allocationName, baseFormat, imageCreateInfo);
+        return std::make_shared<AllocatedResources>(image, *allocation, allocator);
+    }
+    catch (const std::bad_alloc &)
+    {
+        vmaDestroyImage(allocator, image, *allocation);
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::out_of_memory});
+    }
+    catch (const std::exception &)
+    {
+        vmaDestroyImage(allocator, image, *allocation);
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::invalid_config});
+    }
+    catch (...)
+    {
+        vmaDestroyImage(allocator, image, *allocation);
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::unknown});
+    }
 }
 
 Texture FinishNewAllocation(const Texture::Creators &creators, const vk::Format &baseFormat, uint32_t mipmapLevels,
-                            std::shared_ptr<Resources> resources)
+                            std::shared_ptr<Resources> resources) noexcept
 {
     return Texture(std::move(resources), baseFormat, mipmapLevels, creators.createInfo.extent);
 }
 
-Texture CreateAllocatedTexture(core::device::StarDevice &device, const Texture::Creators &creators,
-                               const vk::Format &baseFormat, std::span<const vk::ImageViewCreateInfo> viewInfos,
-                               uint32_t mipmapLevels)
+std::expected<Texture, TextureFactoryError> CreateAllocatedTexture(core::device::StarDevice &device,
+                                                                   const Texture::Creators &creators,
+                                                                   const vk::Format &baseFormat,
+                                                                   std::span<const vk::ImageViewCreateInfo> viewInfos,
+                                                                   uint32_t mipmapLevels) noexcept
 {
-    std::shared_ptr<Resources> resources = CreateImage(device, creators, baseFormat);
-    resources->views = CreateViews(device, resources->image, viewInfos, mipmapLevels, creators.allocationName);
+    std::expected<std::shared_ptr<Resources>, TextureFactoryError> resources =
+        CreateImage(device, creators, baseFormat);
+    if (!resources)
+    {
+        return std::unexpected(std::move(resources.error()));
+    }
 
-    return FinishNewAllocation(creators, baseFormat, mipmapLevels, std::move(resources));
+    std::expected<TextureView, TextureFactoryError> views =
+        CreateViews(device, (*resources)->image, viewInfos, mipmapLevels, creators.allocationName);
+    if (!views)
+    {
+        // Resources are not owned by a Texture yet, so release the image/allocation before propagating.
+        (*resources)->cleanupRender(device.getVulkanDevice());
+        return std::unexpected(std::move(views.error()));
+    }
+
+    (*resources)->views = std::move(*views);
+
+    return FinishNewAllocation(creators, baseFormat, mipmapLevels, std::move(*resources));
 }
 
-Texture CreateAllocatedTexture(core::device::StarDevice &device, const Texture::Creators &creators,
-                               const vk::Format &baseFormat, std::span<const vk::ImageViewCreateInfo> viewInfos,
-                               uint32_t mipmapLevels, const vk::SamplerCreateInfo &samplerInfo)
+std::expected<Texture, TextureFactoryError> CreateAllocatedTexture(core::device::StarDevice &device,
+                                                                   const Texture::Creators &creators,
+                                                                   const vk::Format &baseFormat,
+                                                                   std::span<const vk::ImageViewCreateInfo> viewInfos,
+                                                                   uint32_t mipmapLevels,
+                                                                   const vk::SamplerCreateInfo &samplerInfo) noexcept
 {
-    std::shared_ptr<Resources> resources = CreateImage(device, creators, baseFormat);
-    resources->views = CreateViews(device, resources->image, viewInfos, mipmapLevels, creators.allocationName);
-    resources->sampler = CreateImageSampler(device, samplerInfo, creators.allocationName);
+    std::expected<std::shared_ptr<Resources>, TextureFactoryError> resources =
+        CreateImage(device, creators, baseFormat);
+    if (!resources)
+    {
+        return std::unexpected(std::move(resources.error()));
+    }
 
-    return FinishNewAllocation(creators, baseFormat, mipmapLevels, std::move(resources));
+    std::expected<TextureView, TextureFactoryError> views =
+        CreateViews(device, (*resources)->image, viewInfos, mipmapLevels, creators.allocationName);
+    if (!views)
+    {
+        // Resources are not owned by a Texture yet, so release the image/allocation before propagating.
+        (*resources)->cleanupRender(device.getVulkanDevice());
+        return std::unexpected(std::move(views.error()));
+    }
+
+    (*resources)->views = std::move(*views);
+
+    std::expected<vk::Sampler, TextureFactoryError> sampler =
+        CreateImageSampler(device, samplerInfo, creators.allocationName);
+    if (!sampler)
+    {
+        // Resources are not owned by a Texture yet, so release the image/allocation before propagating.
+        (*resources)->cleanupRender(device.getVulkanDevice());
+        return std::unexpected(std::move(sampler.error()));
+    }
+
+    (*resources)->sampler = *sampler;
+
+    return FinishNewAllocation(creators, baseFormat, mipmapLevels, std::move(*resources));
 }
 
-Texture CreateTexture(core::device::StarDevice &device, const vk::Image &vulkanImage, const vk::Format &baseFormat,
-                      std::span<const vk::ImageViewCreateInfo> viewInfos, uint32_t mipmapLevels,
-                      const std::string &debugName, const vk::Extent3D &resolution)
+std::expected<Texture, TextureFactoryError> CreateTexture(core::device::StarDevice &device,
+                                                          const vk::Image &vulkanImage, const vk::Format &baseFormat,
+                                                          std::span<const vk::ImageViewCreateInfo> viewInfos,
+                                                          uint32_t mipmapLevels, const std::string &debugName,
+                                                          const vk::Extent3D &resolution) noexcept
 {
-    device.assignDebugName(vk::ObjectType::eImage, (uint64_t)(VkImage)(vulkanImage), debugName);
+#ifndef NDEBUG
+    try
+    {
+        device.assignDebugName(vk::ObjectType::eImage, (uint64_t)(VkImage)(vulkanImage), debugName);
+    }
+    catch (...)
+    {
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::invalid_config});
+    }
+#endif
 
-    TextureView views = CreateViews(device, vulkanImage, viewInfos, mipmapLevels, debugName);
-    auto resources = std::make_shared<Resources>(vulkanImage, views);
+    std::expected<TextureView, TextureFactoryError> views =
+        CreateViews(device, vulkanImage, viewInfos, mipmapLevels, debugName);
+    if (!views)
+    {
+        return std::unexpected(std::move(views.error()));
+    }
 
-    LogExternalTextureWrap(debugName, baseFormat, resolution, mipmapLevels);
+    try
+    {
+        auto resources = std::make_shared<Resources>(vulkanImage, *views);
 
-    return Texture(std::move(resources), baseFormat, mipmapLevels, resolution);
+        LogExternalTextureWrap(debugName, baseFormat, resolution, mipmapLevels);
+
+        return Texture(std::move(resources), baseFormat, mipmapLevels, resolution);
+    }
+    catch (const std::bad_alloc &)
+    {
+        // The image is externally owned, but the views created above are ours to release.
+        views->destroy(device.getVulkanDevice());
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::out_of_memory});
+    }
+    catch (...)
+    {
+        // The image is externally owned, but the views created above are ours to release.
+        views->destroy(device.getVulkanDevice());
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::unknown});
+    }
 }
 
-Texture CreateTexture(core::device::StarDevice &device, const vk::Image &vulkanImage, const vk::Format &baseFormat,
-                      std::span<const vk::ImageViewCreateInfo> viewInfos, uint32_t mipmapLevels,
-                      const vk::SamplerCreateInfo &samplerInfo, const std::string &debugName,
-                      const vk::Extent3D &resolution)
+std::expected<Texture, TextureFactoryError> CreateTexture(
+    core::device::StarDevice &device, const vk::Image &vulkanImage, const vk::Format &baseFormat,
+    std::span<const vk::ImageViewCreateInfo> viewInfos, uint32_t mipmapLevels, const vk::SamplerCreateInfo &samplerInfo,
+    const std::string &debugName, const vk::Extent3D &resolution) noexcept
 {
-    device.assignDebugName(vk::ObjectType::eImage, (uint64_t)(VkImage)(vulkanImage), debugName);
+#ifndef NDEBUG
+    try
+    {
+        device.assignDebugName(vk::ObjectType::eImage, (uint64_t)(VkImage)(vulkanImage), debugName);
+    }
+    catch (...)
+    {
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::invalid_config});
+    }
+#endif
 
-    TextureView views = CreateViews(device, vulkanImage, viewInfos, mipmapLevels, debugName);
-    vk::Sampler sampler = CreateImageSampler(device, samplerInfo, debugName);
-    auto resources = std::make_shared<Resources>(vulkanImage, views, sampler);
+    std::expected<TextureView, TextureFactoryError> views =
+        CreateViews(device, vulkanImage, viewInfos, mipmapLevels, debugName);
+    if (!views)
+    {
+        return std::unexpected(std::move(views.error()));
+    }
 
-    LogExternalTextureWrap(debugName, baseFormat, resolution, mipmapLevels);
+    std::expected<vk::Sampler, TextureFactoryError> sampler = CreateImageSampler(device, samplerInfo, debugName);
+    if (!sampler)
+    {
+        // The image is externally owned, but the views created above are ours to release.
+        views->destroy(device.getVulkanDevice());
+        return std::unexpected(std::move(sampler.error()));
+    }
 
-    return Texture(std::move(resources), baseFormat, mipmapLevels, resolution);
+    try
+    {
+        auto resources = std::make_shared<Resources>(vulkanImage, *views, *sampler);
+
+        LogExternalTextureWrap(debugName, baseFormat, resolution, mipmapLevels);
+
+        return Texture(std::move(resources), baseFormat, mipmapLevels, resolution);
+    }
+    catch (const std::bad_alloc &)
+    {
+        // The image is externally owned, but the sampler and views created above are ours to release.
+        device.getVulkanDevice().destroySampler(*sampler);
+        views->destroy(device.getVulkanDevice());
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::out_of_memory});
+    }
+    catch (...)
+    {
+        // The image is externally owned, but the sampler and views created above are ours to release.
+        device.getVulkanDevice().destroySampler(*sampler);
+        views->destroy(device.getVulkanDevice());
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::unknown});
+    }
 }
 
-vk::Sampler CreateImageSampler(core::device::StarDevice &device, const vk::SamplerCreateInfo &samplerCreateInfo,
-                               const std::string &debugName)
+std::expected<vk::Sampler, TextureFactoryError> CreateImageSampler(core::device::StarDevice &device,
+                                                                   const vk::SamplerCreateInfo &samplerCreateInfo,
+                                                                   const std::string &debugName) noexcept
 {
-    vk::Sampler sampler{device.getVulkanDevice().createSampler(samplerCreateInfo)};
+    vk::Sampler sampler{};
+
+    try
+    {
+        sampler = device.getVulkanDevice().createSampler(samplerCreateInfo);
+    }
+    catch (const vk::SystemError &e)
+    {
+        return std::unexpected(MakeError(static_cast<vk::Result>(e.code().value())));
+    }
+    catch (const std::exception &)
+    {
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::invalid_config});
+    }
+    catch (...)
+    {
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::unknown});
+    }
 
 #ifndef NDEBUG
-    if (!debugName.empty())
+    try
     {
-        device.assignDebugName(vk::ObjectType::eSampler, (uint64_t)(VkSampler)(sampler), debugName + "_SAMPLER");
+        if (!debugName.empty())
+        {
+            device.assignDebugName(vk::ObjectType::eSampler, (uint64_t)(VkSampler)(sampler), debugName + "_SAMPLER");
+        }
+    }
+    catch (...)
+    {
+        device.getVulkanDevice().destroySampler(sampler);
+        return std::unexpected(TextureFactoryError{TextureFactoryError::Kind::invalid_config});
     }
 #endif
 

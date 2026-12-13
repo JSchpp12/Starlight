@@ -1,8 +1,11 @@
 #include "starlight/service/CommandOrderService.hpp"
 
-#include <starlight/command/frames/GetFrameTracker.hpp>
-#include <starlight/core/Exceptions.hpp>
-#include <starlight/core/logging/LoggingFactory.hpp>
+#include "core/device/managers/GraphicsContainer.hpp"
+#include "core/device/managers/ManagerCommandBuffer.hpp"
+#include "internals/CPURecordingWaitContainer.hpp"
+#include "starlight/command/frames/GetFrameTracker.hpp"
+#include "starlight/core/Exceptions.hpp"
+#include "starlight/core/logging/LoggingFactory.hpp"
 
 #include <star_common/HandleTypeRegistry.hpp>
 #include <star_common/special_types/SpecialHandleTypes.hpp>
@@ -23,8 +26,8 @@ CommandOrderService::CommandOrderService()
 CommandOrderService::CommandOrderService(CommandOrderService &&other)
     : m_passes(std::move(other.m_passes)), m_listenForDeclareDependency(*this), m_listenForDeclarePass(*this),
       m_listenForTriggerPass(*this), m_listenForGetPassInfo(*this), m_listenForForceCPURecordingWait(*this),
-      m_listenForInitPhaseComplete(*this), m_listenForStartOfNextFrame(*this),
-      m_cmdBus(other.m_cmdBus), m_evtBus(other.m_evtBus), m_ft(other.m_ft), m_sem(other.m_sem),
+      m_listenForInitPhaseComplete(*this), m_listenForStartOfNextFrame(*this), m_cmdBus(other.m_cmdBus),
+      m_evtBus(other.m_evtBus), m_ft(other.m_ft), m_sem(other.m_sem),
       m_commandBufferManager(other.m_commandBufferManager), m_graphicsManagers(other.m_graphicsManagers),
       m_context(other.m_context), m_deviceID(other.m_deviceID)
 {

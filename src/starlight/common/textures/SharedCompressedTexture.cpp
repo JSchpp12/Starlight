@@ -1,6 +1,7 @@
 #include "SharedCompressedTexture.hpp"
 
 #include "FileHelpers.hpp"
+#include "core/logging/LoggingFactory.hpp"
 #include "starlight/core/Exceptions.hpp"
 
 static bool VerifyFiles(const std::string &imagePath)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/device/managers/ManagerCommandBuffer.hpp"
 #include "core/renderer/RenderPhaseConfig.hpp"
 #include "core/renderer/RenderTargets.hpp"
 #include "internals/CommandBufferContainer.hpp"
@@ -10,6 +11,12 @@
 #include <functional>
 #include <memory>
 #include <optional>
+
+namespace star::core::device
+{
+class DeviceContext;
+}
+
 namespace star::core::renderer
 {
 class RendererBase
@@ -48,9 +55,8 @@ class RendererBase
     }
 
   protected:
-    /// Optional per-phase submission override. Return a callable to take over
-    /// the queue submit (edge-based DAG submission); return nullopt to use the
-    /// manager's default order-based submission. Default is nullopt.
+    /// @brief Optional per-phase submission override. Return a callable to take over the queue submit (edge-based DAG
+    /// submission); return nullopt to use the manager's default order-based submission. Default is nullopt.
     virtual std::optional<core::device::manager::ManagerCommandBuffer::BufferSubmissionOverride> getSubmissionOverride()
     {
         return std::nullopt;

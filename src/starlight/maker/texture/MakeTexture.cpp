@@ -3,14 +3,48 @@
 #include "starlight/factory/TextureFactory.hpp"
 
 #include <cassert>
-#include <new>
-#include <stdexcept>
+#include <exception>
+#include <memory>
 
 namespace star::maker::texture
 {
-static std::unexpected<TextureMakeError> Err(TextureMakeError::Cause cause, std::string detail, size_t built = 0)
+static TextureMakeError::Cause ToCause(StarTextures::TextureFactory::TextureFactoryError::Kind kind)
 {
-    return std::unexpected(TextureMakeError{cause, std::move(detail), built});
+    using Kind = StarTextures::TextureFactory::TextureFactoryError::Kind;
+
+    switch (kind)
+    {
+    case Kind::unsupported_format:
+        return TextureMakeError::Cause::unsupported_format;
+    case Kind::out_of_memory:
+        return TextureMakeError::Cause::out_of_memory;
+    case Kind::device_lost:
+        return TextureMakeError::Cause::device_lost;
+    case Kind::invalid_config:
+    case Kind::unknown:
+    default:
+        return TextureMakeError::Cause::invalid_config;
+    }
+}
+
+static const char *Detail(StarTextures::TextureFactory::TextureFactoryError::Kind kind)
+{
+    using Kind = StarTextures::TextureFactory::TextureFactoryError::Kind;
+
+    switch (kind)
+    {
+    case Kind::unsupported_format:
+        return "The requested texture format or usage is not supported by the device";
+    case Kind::out_of_memory:
+        return "Failed to allocate memory for texture";
+    case Kind::device_lost:
+        return "The device was lost while creating the texture";
+    case Kind::invalid_config:
+        return "Invalid texture configuration";
+    case Kind::unknown:
+    default:
+        return "Unknown error while creating texture";
+    }
 }
 
 MakeTexture::MakeTexture(core::device::StarDevice &device, const vk::Image &vulkanImage)
@@ -68,72 +102,80 @@ MakeTexture &MakeTexture::setDebugName(std::string nDebugName)
     return *this;
 }
 
-std::expected<size_t, TextureMakeError> MakeTexture::make(StarTextures::Texture *dst, size_t num) noexcept
+std::expected<StarTextures::Texture, TextureMakeError> MakeTexture::produce()
 {
     if (!m_format.has_value())
     {
-        return Err(TextureMakeError::Cause::invalid_config, "Base format must be set before building a texture");
+        return std::unexpected(TextureMakeError{TextureMakeError::Cause::invalid_config,
+                                                "Base format must be set before building a texture"});
     }
 
     if (m_createNewAllocationInfo.has_value() && m_createNewAllocationInfo->createInfo.mipLevels != m_mipmapLevels)
     {
-        return Err(TextureMakeError::Cause::mip_mismatch,
-                   "Image create info mip levels do not match the requested number of mipmap levels");
+        return std::unexpected(
+            TextureMakeError{TextureMakeError::Cause::mip_mismatch,
+                             "Image create info mip levels do not match the requested number of mipmap levels"});
     }
 
-    size_t created = 0;
+    std::expected<StarTextures::Texture, StarTextures::TextureFactory::TextureFactoryError> texture = createTexture();
+    if (!texture)
+    {
+        return std::unexpected(TextureMakeError{ToCause(texture.error().kind), Detail(texture.error().kind)});
+    }
+
+    return std::move(*texture);
+}
+
+TextureMakeError MakeTexture::mapException(std::exception_ptr exception)
+{
     try
     {
-        for (; created < num; ++created)
-        {
-            new (dst + created) StarTextures::Texture(createTexture());
-        }
+        std::rethrow_exception(std::move(exception));
     }
     catch (const vk::OutOfHostMemoryError &e)
     {
-        return Err(TextureMakeError::Cause::out_of_memory, e.what(), created);
+        return {TextureMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::OutOfDeviceMemoryError &e)
     {
-        return Err(TextureMakeError::Cause::out_of_memory, e.what(), created);
+        return {TextureMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::OutOfPoolMemoryError &e)
     {
-        return Err(TextureMakeError::Cause::out_of_memory, e.what(), created);
+        return {TextureMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::MemoryMapFailedError &e)
     {
-        return Err(TextureMakeError::Cause::out_of_memory, e.what(), created);
+        return {TextureMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::DeviceLostError &e)
     {
-        return Err(TextureMakeError::Cause::device_lost, e.what(), created);
+        return {TextureMakeError::Cause::device_lost, e.what()};
     }
     catch (const vk::FormatNotSupportedError &e)
     {
-        return Err(TextureMakeError::Cause::unsupported_format, e.what(), created);
+        return {TextureMakeError::Cause::unsupported_format, e.what()};
     }
     catch (const vk::ImageUsageNotSupportedKHRError &e)
     {
-        return Err(TextureMakeError::Cause::unsupported_format, e.what(), created);
+        return {TextureMakeError::Cause::unsupported_format, e.what()};
     }
     catch (const std::bad_alloc &)
     {
-        return Err(TextureMakeError::Cause::out_of_memory, "Failed to allocate memory for texture", created);
+        return {TextureMakeError::Cause::out_of_memory, "Failed to allocate memory for texture"};
     }
     catch (const std::exception &e)
     {
-        return Err(TextureMakeError::Cause::invalid_config, e.what(), created);
+        return {TextureMakeError::Cause::invalid_config, e.what()};
     }
     catch (...)
     {
-        return Err(TextureMakeError::Cause::invalid_config, "Unknown error while creating texture", created);
+        return {TextureMakeError::Cause::invalid_config, "Unknown error while creating texture"};
     }
-
-    return created;
 }
 
-StarTextures::Texture MakeTexture::createTexture()
+std::expected<StarTextures::Texture, StarTextures::TextureFactory::TextureFactoryError> MakeTexture::
+    createTexture() noexcept
 {
     assert(m_format.has_value());
     const vk::Format &format = m_format.value();
@@ -168,6 +210,7 @@ StarTextures::Texture MakeTexture::createTexture()
                                                            m_mipmapLevels, m_debugName, m_overrideResolution.value());
     }
 
-    throw std::runtime_error("Invalid builder config");
+    return std::unexpected(StarTextures::TextureFactory::TextureFactoryError{
+        StarTextures::TextureFactory::TextureFactoryError::Kind::invalid_config});
 }
 } // namespace star::maker::texture

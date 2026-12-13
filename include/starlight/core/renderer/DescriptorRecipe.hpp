@@ -1,7 +1,6 @@
 #pragma once
 
 #include "StarShaderInfo.hpp"
-#include "core/device/DeviceContext.hpp"
 #include "core/renderer/FrameData.hpp"
 #include "core/renderer/RenderingTargetInfo.hpp"
 #include "systems/StarRenderGroup.hpp"
@@ -19,6 +18,11 @@
 namespace star::common
 {
 class EventBus;
+}
+
+namespace star::core::device
+{
+class DeviceContext;
 }
 
 namespace star::core::renderer

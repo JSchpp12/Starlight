@@ -7,6 +7,7 @@
 #include "starlight/command/transfer/SubmitTransferTask.hpp"
 #include "starlight/core/WorkerPool.hpp"
 #include "starlight/core/device/managers/GraphicsContainer.hpp"
+#include "starlight/core/logging/LoggingFactory.hpp"
 #include "starlight/job/TaskManager.hpp"
 #include "starlight/job/worker/DefaultWorker.hpp"
 #include "starlight/job/worker/Worker.hpp"

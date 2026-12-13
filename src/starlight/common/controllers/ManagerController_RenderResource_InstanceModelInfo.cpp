@@ -1,6 +1,7 @@
 #include "ManagerController_RenderResource_InstanceModelInfo.hpp"
 
 #include "TransferRequest_InstanceModelInfo.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
 
 #include <cassert>

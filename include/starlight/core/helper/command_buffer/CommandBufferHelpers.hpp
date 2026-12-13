@@ -1,7 +1,6 @@
 ﻿#pragma once
 
 #include "starlight/core/device/DeviceContext.hpp"
-#include "starlight/core/device/managers/ManagerCommandBuffer.hpp"
 #include "starlight/wrappers/graphics/StarCommandBuffer.hpp"
 
 #include <star_common/special_types/SpecialHandleTypes.hpp>

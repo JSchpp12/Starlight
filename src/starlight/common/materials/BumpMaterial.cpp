@@ -1,6 +1,7 @@
 #include "BumpMaterial.hpp"
 
 #include "core/device/DeviceContext.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
 #include "event/GetQueue.hpp"
 #include "starlight/command/transfer/SubmitTextureTransfer.hpp"

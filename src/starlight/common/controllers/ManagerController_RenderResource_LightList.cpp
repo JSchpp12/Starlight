@@ -1,6 +1,7 @@
 #include "ManagerController_RenderResource_LightList.hpp"
 
 #include "TransferRequest_LightList.hpp"
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
 
 #include <star_common/helper/CastHelpers.hpp>

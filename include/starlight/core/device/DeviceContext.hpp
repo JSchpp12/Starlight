@@ -1,21 +1,57 @@
 #pragma once
 
-#include "TaskManager.hpp"
 #include "device/StarDevice.hpp"
-#include "device/managers/GraphicsContainer.hpp"
 #include "device/managers/ManagerCommandBuffer.hpp"
-#include "device/managers/Pipeline.hpp"
-#include "service/Service.hpp"
 #include "starlight/core/CommandBus.hpp"
 #include "starlight/core/CommandSubmitter.hpp"
+#include "starlight/service/Service.hpp"
 
 #include <star_common/FrameTracker.hpp>
 #include <star_common/IDeviceContext.hpp>
 
+#include <absl/container/flat_hash_map.h>
+
 #include <vulkan/vulkan.hpp>
 
 #include <memory>
+#include <unordered_set>
 #include <vector>
+
+namespace star
+{
+class ManagerRenderResource;
+}
+
+namespace star::job
+{
+class TaskManager;
+namespace complete_tasks
+{
+class CompleteTask;
+}
+} // namespace star::job
+
+namespace star::service
+{
+class Service;
+}
+
+namespace star::core
+{
+class WorkerPool;
+}
+
+namespace star::core::device::manager
+{
+struct GraphicsContainer;
+class Image;
+class Buffer;
+class DescriptorPool;
+class Shader;
+class Pipeline;
+class Semaphore;
+class Fence;
+} // namespace star::core::device::manager
 
 namespace star::core::device
 {
@@ -38,8 +74,8 @@ class DeviceContext : public star::common::IDeviceContext
         manager::ManagerCommandBuffer &m_manager;
         common::EventBus &m_eventBus;
     };
-    DeviceContext() = default;
-    explicit DeviceContext(StarDevice device) : m_device(std::move(device)) {};
+    DeviceContext();
+    explicit DeviceContext(StarDevice device);
 
     virtual ~DeviceContext();
     DeviceContext(DeviceContext &&other);
@@ -75,25 +111,11 @@ class DeviceContext : public star::common::IDeviceContext
         return m_device;
     }
 
-    manager::Image &getImageManager()
-    {
-        return m_graphicsManagers.imageManager;
-    }
+    manager::Image &getImageManager();
+    const manager::Image &getImageManager() const;
 
-    const manager::Image &getImageManager() const
-    {
-        return m_graphicsManagers.imageManager;
-    }
-
-    manager::Buffer &getBufferManager()
-    {
-        return m_graphicsManagers.bufferManager;
-    }
-
-    const manager::Buffer &getBufferManager() const
-    {
-        return m_graphicsManagers.bufferManager;
-    }
+    manager::Buffer &getBufferManager();
+    const manager::Buffer &getBufferManager() const;
 
     common::EventBus &getEventBus()
     {
@@ -104,14 +126,8 @@ class DeviceContext : public star::common::IDeviceContext
         return m_eventBus;
     }
 
-    job::TaskManager &getManager()
-    {
-        return m_taskManager;
-    }
-    const job::TaskManager &getManager() const
-    {
-        return m_taskManager;
-    }
+    job::TaskManager &getManager();
+    const job::TaskManager &getManager() const;
 
     ManagerCommandBufferWrapper getManagerCommandBuffer()
     {
@@ -134,71 +150,31 @@ class DeviceContext : public star::common::IDeviceContext
         return *m_renderResourceManager;
     }
 
-    manager::GraphicsContainer &getGraphicsManagers()
-    {
-        return m_graphicsManagers;
-    }
-    const manager::GraphicsContainer &getGraphicsManagers() const
-    {
-        return m_graphicsManagers;
-    }
-    manager::DescriptorPool &getDescriptorPoolManager()
-    {
-        return *m_graphicsManagers.descriptorPoolManager;
-    }
-    const manager::DescriptorPool &getDescriptorPoolManager() const
-    {
-        return *m_graphicsManagers.descriptorPoolManager;
-    }
+    manager::GraphicsContainer &getGraphicsManagers();
+    const manager::GraphicsContainer &getGraphicsManagers() const;
 
-    manager::Shader &getShaderManager()
-    {
-        return *m_graphicsManagers.shaderManager;
-    }
-    const manager::Shader &getShaderManager() const
-    {
-        return *m_graphicsManagers.shaderManager;
-    }
+    manager::DescriptorPool &getDescriptorPoolManager();
+    const manager::DescriptorPool &getDescriptorPoolManager() const;
 
-    manager::Pipeline &getPipelineManager()
-    {
-        return *m_graphicsManagers.pipelineManager;
-    }
-    const manager::Pipeline &getPipelineManager() const
-    {
-        return *m_graphicsManagers.pipelineManager;
-    }
+    manager::Shader &getShaderManager();
+    const manager::Shader &getShaderManager() const;
 
-    manager::Semaphore &getSemaphoreManager()
-    {
-        return *m_graphicsManagers.semaphoreManager;
-    }
-    const manager::Semaphore &getSemaphoreManager() const
-    {
-        return *m_graphicsManagers.semaphoreManager;
-    }
-    manager::Fence &getFenceManager()
-    {
-        return *m_graphicsManagers.fenceManager;
-    }
-    const manager::Fence &getFenceManager() const
-    {
-        return *m_graphicsManagers.fenceManager;
-    }
+    manager::Pipeline &getPipelineManager();
+    const manager::Pipeline &getPipelineManager() const;
+
+    manager::Semaphore &getSemaphoreManager();
+    const manager::Semaphore &getSemaphoreManager() const;
+
+    manager::Fence &getFenceManager();
+    const manager::Fence &getFenceManager() const;
 
     const Handle &getDeviceID() const
     {
         return m_deviceID;
     }
 
-    job::TaskManager &getTaskManager()
-    {
-        return m_taskManager;
-    }
-    const job::TaskManager &getTaskManager() const
-    {
-        return m_taskManager;
-    }
+    job::TaskManager &getTaskManager();
+    const job::TaskManager &getTaskManager() const;
 
     const common::FrameTracker &frameTracker() const;
 
@@ -223,8 +199,8 @@ class DeviceContext : public star::common::IDeviceContext
     Handle m_deviceID;
     common::EventBus m_eventBus;
     core::CommandBus m_commandBus;
-    job::TaskManager m_taskManager;
-    manager::GraphicsContainer m_graphicsManagers;
+    std::unique_ptr<job::TaskManager> m_taskManager;
+    std::unique_ptr<manager::GraphicsContainer> m_graphicsManagers;
     std::unique_ptr<manager::ManagerCommandBuffer> m_commandBufferManager;
     std::unique_ptr<ManagerRenderResource> m_renderResourceManager;
     std::vector<service::Service> m_services;

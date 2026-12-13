@@ -3,15 +3,10 @@
 #include "starlight/factory/BufferFactory.hpp"
 
 #include <cassert>
-#include <new>
+#include <exception>
 
 namespace star::maker::buffer
 {
-static std::unexpected<BufferMakeError> Err(BufferMakeError::Cause cause, std::string detail, size_t built = 0)
-{
-    return std::unexpected(BufferMakeError{cause, std::move(detail), built});
-}
-
 MakeBuffer::MakeBuffer(core::device::StarDevice &device) : m_device(device)
 {
 }
@@ -42,65 +37,67 @@ MakeBuffer &MakeBuffer::setMinOffsetAlignment(vk::DeviceSize nMinOffsetAlignment
     return *this;
 }
 
-std::expected<size_t, BufferMakeError> MakeBuffer::make(StarBuffers::Buffer *dst, size_t num) noexcept
+std::expected<StarBuffers::Buffer, BufferMakeError> MakeBuffer::produce()
 {
     if (!m_createNewAllocationInfo.has_value())
     {
-        return Err(BufferMakeError::Cause::invalid_config, "Buffer create info must be set before building a buffer");
+        return std::unexpected(BufferMakeError{BufferMakeError::Cause::invalid_config,
+                                               "Buffer create info must be set before building a buffer"});
     }
 
     if (m_instanceCount == 0)
     {
-        return Err(BufferMakeError::Cause::invalid_config, "Instance count must be set before building a buffer");
+        return std::unexpected(BufferMakeError{BufferMakeError::Cause::invalid_config,
+                                               "Instance count must be set before building a buffer"});
     }
 
     if (m_instanceSize == 0)
     {
-        return Err(BufferMakeError::Cause::invalid_config, "Instance size must be set before building a buffer");
+        return std::unexpected(BufferMakeError{BufferMakeError::Cause::invalid_config,
+                                               "Instance size must be set before building a buffer"});
     }
 
-    size_t created = 0;
+    return createBuffer();
+}
+
+BufferMakeError MakeBuffer::mapException(std::exception_ptr exception)
+{
     try
     {
-        for (; created < num; ++created)
-        {
-            new (dst + created) StarBuffers::Buffer(createBuffer());
-        }
+        std::rethrow_exception(std::move(exception));
     }
     catch (const vk::OutOfHostMemoryError &e)
     {
-        return Err(BufferMakeError::Cause::out_of_memory, e.what(), created);
+        return {BufferMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::OutOfDeviceMemoryError &e)
     {
-        return Err(BufferMakeError::Cause::out_of_memory, e.what(), created);
+        return {BufferMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::OutOfPoolMemoryError &e)
     {
-        return Err(BufferMakeError::Cause::out_of_memory, e.what(), created);
+        return {BufferMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::MemoryMapFailedError &e)
     {
-        return Err(BufferMakeError::Cause::out_of_memory, e.what(), created);
+        return {BufferMakeError::Cause::out_of_memory, e.what()};
     }
     catch (const vk::DeviceLostError &e)
     {
-        return Err(BufferMakeError::Cause::device_lost, e.what(), created);
+        return {BufferMakeError::Cause::device_lost, e.what()};
     }
     catch (const std::bad_alloc &)
     {
-        return Err(BufferMakeError::Cause::out_of_memory, "Failed to allocate memory for buffer", created);
+        return {BufferMakeError::Cause::out_of_memory, "Failed to allocate memory for buffer"};
     }
     catch (const std::exception &e)
     {
-        return Err(BufferMakeError::Cause::invalid_config, e.what(), created);
+        return {BufferMakeError::Cause::invalid_config, e.what()};
     }
     catch (...)
     {
-        return Err(BufferMakeError::Cause::invalid_config, "Unknown error while creating buffer", created);
+        return {BufferMakeError::Cause::invalid_config, "Unknown error while creating buffer"};
     }
-
-    return created;
 }
 
 StarBuffers::Buffer MakeBuffer::createBuffer()

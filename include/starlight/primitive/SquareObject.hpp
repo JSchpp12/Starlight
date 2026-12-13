@@ -5,10 +5,14 @@
 #include "starlight/primitive/SquareDesc.hpp"
 #include <Enums.hpp>
 #include <StarMesh.hpp>
-#include <device/DeviceContext.hpp>
 
 #include <memory>
 #include <vector>
+
+namespace star::core::device
+{
+class DeviceContext;
+}
 
 namespace star::primitive
 {

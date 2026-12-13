@@ -1,7 +1,11 @@
 #include "starlight/service/QueueManagerService.hpp"
 
+#include "core/device/managers/GraphicsContainer.hpp"
 #include "starlight/core/Exceptions.hpp"
+
 #include <star_common/special_types/SpecialHandleTypes.hpp>
+
+#include <absl/container/flat_hash_map.h>
 
 namespace star::service
 {
