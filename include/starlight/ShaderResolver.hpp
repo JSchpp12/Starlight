@@ -1,14 +1,19 @@
 #pragma once
 
 #include <Enums.hpp>
-#include <absl/container/flat_hash_map.h>
 #include <star_common/Handle.hpp>
-#include <starlight/core/CommandBus.hpp>
+
+#include <absl/container/flat_hash_map.h>
 
 #include <string>
 
 namespace star
 {
+namespace core
+{
+class CommandBus;
+}
+
 class ShaderResolver
 {
   public:

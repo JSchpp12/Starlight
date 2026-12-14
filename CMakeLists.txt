@@ -3,7 +3,7 @@
 SET(STARLIGHT_NAME "starlight")
 project(${STARLIGHT_NAME}
     LANGUAGES C CXX
-    VERSION 1.7.0
+    VERSION 1.7.1
 )
 
 include(CheckIncludeFile)

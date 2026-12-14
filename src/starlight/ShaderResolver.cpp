@@ -1,6 +1,7 @@
 #include "starlight/ShaderResolver.hpp"
 
-#include "starlight/command/shader/CreateShader.hpp"
+#include <starlight/command/shader/CreateShader.hpp>
+#include <starlight/core/CommandBus.hpp>
 
 #include <absl/container/flat_hash_map.h>
 
