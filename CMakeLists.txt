@@ -519,6 +519,7 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/policy/ListenForGetQueuePolicy.hpp"
     "include/starlight/core/graphics/shader/BasicIncluder.hpp"
     "include/starlight/service/Service.hpp"
+    "include/starlight/service/LibraryStore.hpp"
     "include/starlight/service/SceneLoaderService.hpp"
     "include/starlight/service/detail/scene_loader/SceneObjectTracker.hpp"
     "include/starlight/service/detail/material/SwapRetirements.hpp"
