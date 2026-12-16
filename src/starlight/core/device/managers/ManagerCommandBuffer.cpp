@@ -151,8 +151,8 @@ vk::Semaphore star::core::device::manager::ManagerCommandBuffer::submitCommandBu
     assert(this->mainGraphicsBufferHandle && "No main graphics buffer set -- not a valid rendering setup");
 
     // submit before
-    std::vector<vk::Semaphore> beforeSemaphores = {this->buffers.submitGroupWhenReady(
-        device, Command_Buffer_Order::before_render_pass, frameTracker, currentFrameIndex, m_preparedQueues)};
+    const vk::Semaphore beforeSemaphore = this->buffers.submitGroupWhenReady(
+        device, Command_Buffer_Order::before_render_pass, frameTracker, currentFrameIndex, m_preparedQueues);
 
     // need to submit each group of buffers depending on the queue family they are in
     CommandBufferContainer::CompleteRequest &mainGraphicsBuffer = this->buffers.get(*this->mainGraphicsBufferHandle);
@@ -171,7 +171,7 @@ vk::Semaphore star::core::device::manager::ManagerCommandBuffer::submitCommandBu
     }
 
     auto mainGraphicsSemaphore =
-        mainGraphicsBuffer.submitCommandBuffer(device, frameTracker, m_preparedQueues, &beforeSemaphores);
+        mainGraphicsBuffer.submitCommandBuffer(device, frameTracker, m_preparedQueues, beforeSemaphore);
 
     assert(mainGraphicsSemaphore && "The main graphics complete semaphore is not valid. This might happen if the "
                                     "override function does not return a valid semaphore");
@@ -195,9 +195,9 @@ vk::Semaphore star::core::device::manager::ManagerCommandBuffer::submitCommandBu
         }
     }
 
-    std::vector<vk::Semaphore> waitSemaphores = {mainGraphicsSemaphore};
-    vk::Semaphore finalSubmissionSemaphores = this->buffers.submitGroupWhenReady(
-        device, Command_Buffer_Order::end_of_frame, frameTracker, currentFrameIndex, m_preparedQueues, &waitSemaphores);
+    const vk::Semaphore finalSubmissionSemaphores = this->buffers.submitGroupWhenReady(
+        device, Command_Buffer_Order::end_of_frame, frameTracker, currentFrameIndex, m_preparedQueues,
+        mainGraphicsSemaphore);
 
     if (finalSubmissionSemaphores != VK_NULL_HANDLE)
     {

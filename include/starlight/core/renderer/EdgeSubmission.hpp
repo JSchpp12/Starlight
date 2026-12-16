@@ -35,7 +35,7 @@ namespace star::core::renderer
 /// buffer's binary completion semaphore; otherwise returns an empty semaphore.
 vk::Semaphore submitEdgeAwarePass(const star::core::CommandBus &cmdBus, star::Handle commandBuffer,
                                   star::StarCommandBuffer &buffer, const star::common::FrameTracker &frameTracker,
-                                  std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                                  vk::Semaphore previousCommandBufferSemaphore,
                                   std::span<const star::StarCommandBuffer::Data> dataWaits, star::StarQueue &queue,
                                   bool signalBinaryCompletion);
 } // namespace star::core::renderer

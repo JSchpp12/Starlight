@@ -44,7 +44,7 @@ void star::CommandBufferContainer::prepRender(core::device::manager::Semaphore &
 
 vk::Semaphore star::CommandBufferContainer::CompleteRequest::submitCommandBuffer(
     core::device::StarDevice &device, const common::FrameTracker &frameTracker,
-    absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues, std::vector<vk::Semaphore> *beforeSemaphores)
+    absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues, vk::Semaphore beforeSemaphore)
 {
     assert(!conditionsUnrun && "CPU recording conditions must run before the command buffer is submitted");
 
@@ -55,14 +55,14 @@ vk::Semaphore star::CommandBufferContainer::CompleteRequest::submitCommandBuffer
 
         const auto waits = oneTimeWaitSemaphoreInfo.drain();
         const auto result =
-            overrideBufferSubmissionCallback.value()(*commandBuffer, frameTracker, beforeSemaphores, waits, *queue);
+            overrideBufferSubmissionCallback.value()(*commandBuffer, frameTracker, beforeSemaphore, waits, *queue);
         oneTimeWaitSemaphoreInfo.clearOutput();
         return result;
     }
 
-    if (beforeSemaphores != nullptr && beforeSemaphores->front() != VK_NULL_HANDLE)
+    if (beforeSemaphore != VK_NULL_HANDLE)
         oneTimeWaitSemaphoreInfo.manual_add_data(StarCommandBuffer::Data{
-            .semaphore = beforeSemaphores->front(), .waitPoints = waitStage, .signaledValue = std::nullopt});
+            .semaphore = beforeSemaphore, .waitPoints = waitStage, .signaledValue = std::nullopt});
 
     const auto waits = oneTimeWaitSemaphoreInfo.drain();
 
@@ -76,7 +76,7 @@ vk::Semaphore star::CommandBufferContainer::CompleteRequest::submitCommandBuffer
 vk::Semaphore star::CommandBufferContainer::submitGroupWhenReady(
     core::device::StarDevice &device, const star::Command_Buffer_Order &order, const common::FrameTracker &frameTracker,
     const uint64_t &currentFrameIndex, absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues,
-    std::vector<vk::Semaphore> *additionalWaitSemaphores)
+    vk::Semaphore additionalWaitSemaphore)
 {
     if (!this->subOrderSemaphoresUpToDate)
     {
@@ -120,7 +120,7 @@ vk::Semaphore star::CommandBufferContainer::submitGroupWhenReady(
             vk::Semaphore result = VK_NULL_HANDLE;
             if (!firstProcessed)
             {
-                result = buffer->submitCommandBuffer(device, frameTracker, queues, additionalWaitSemaphores);
+                result = buffer->submitCommandBuffer(device, frameTracker, queues, additionalWaitSemaphore);
                 firstProcessed = true;
             }
             else

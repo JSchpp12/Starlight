@@ -14,7 +14,7 @@ constexpr size_t k_waitInfoCacheSize = 8;
 
 vk::Semaphore submitEdgeAwarePass(const star::core::CommandBus &cmdBus, star::Handle commandBuffer,
                                   star::StarCommandBuffer &buffer, const star::common::FrameTracker &frameTracker,
-                                  std::vector<vk::Semaphore> * /*previousCommandBufferSemaphores*/,
+                                  vk::Semaphore /*previousCommandBufferSemaphore*/,
                                   std::span<const star::StarCommandBuffer::Data> dataWaits, star::StarQueue &queue,
                                   bool signalBinaryCompletion)
 {

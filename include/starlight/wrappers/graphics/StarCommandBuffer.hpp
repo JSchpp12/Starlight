@@ -36,10 +36,11 @@ class StarCommandBuffer
     };
 
     /// @brief Overrides the command-buffer submission path for a pass.
-    /// @details `additionalWaits` is a non-owning view of the command-buffer manager's per-submission scratch list;
-    /// implementations must consume it synchronously and must not store it.
+    /// @details `beforeSemaphore` is the optional completion semaphore of the previously submitted pass
+    /// (VK_NULL_HANDLE when there is none). `additionalWaits` is a non-owning view of the command-buffer manager's
+    /// per-submission scratch list; implementations must consume it synchronously and must not store it.
     using SubmissionOverride =
-        std::function<vk::Semaphore(StarCommandBuffer &, const common::FrameTracker &, std::vector<vk::Semaphore> *,
+        std::function<vk::Semaphore(StarCommandBuffer &, const common::FrameTracker &, vk::Semaphore,
                                     std::span<const Data>, StarQueue &)>;
 
     StarCommandBuffer() = default;

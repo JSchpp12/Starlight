@@ -136,7 +136,7 @@ class CommandBufferContainer
 
         vk::Semaphore submitCommandBuffer(core::device::StarDevice &device, const common::FrameTracker &frameTracker,
                                           absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues,
-                                          std::vector<vk::Semaphore> *beforeSemaphores = nullptr);
+                                          vk::Semaphore beforeSemaphore = VK_NULL_HANDLE);
     };
 
     CommandBufferContainer(core::device::StarDevice &device, const uint8_t &numImagesInFlight);
@@ -150,7 +150,7 @@ class CommandBufferContainer
     vk::Semaphore submitGroupWhenReady(core::device::StarDevice &device, const star::Command_Buffer_Order &order,
                                        const common::FrameTracker &frameTracker, const uint64_t &currentFrameIndex,
                                        absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues,
-                                       std::vector<vk::Semaphore> *waitSemaphores = nullptr);
+                                       vk::Semaphore waitSemaphore = VK_NULL_HANDLE);
 
     star::Handle add(std::shared_ptr<CompleteRequest> newRequest, const bool &willBeSubmittedEachFrame,
                      const star::Queue_Type &type, const star::Command_Buffer_Order &order,
