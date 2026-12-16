@@ -3,8 +3,23 @@
 SET(STARLIGHT_NAME "starlight")
 project(${STARLIGHT_NAME}
     LANGUAGES C CXX
-    VERSION 1.7.1
+    VERSION 1.8.0
 )
+
+# UndefinedBehaviorSanitizer (mirrors the superproject's STAR_ENABLE_UBSAN).
+option(STAR_ENABLE_UBSAN "Enable UBSan" OFF)
+if(STAR_ENABLE_UBSAN)
+	if(NOT _star_ubsan_applied
+			AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU"
+			AND NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+		message("${PROJECT_NAME} - Enable UBSAN")
+		add_compile_options(-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+		add_link_options(-fsanitize=undefined)
+		set(_star_ubsan_applied TRUE)
+	elseif(NOT _star_ubsan_applied)
+		message(STATUS "${PROJECT_NAME} - UBSan unavailable for ${CMAKE_CXX_COMPILER_ID} on this toolchain; skipping")
+	endif()
+endif()
 
 include(CheckIncludeFile)
 set(CMAKE_FIND_PACKAGE_PREFER_CONFIG TRUE)
@@ -72,6 +87,13 @@ set(${STARLIGHT_NAME}_SOURCE
     "src/starlight/core/ShaderMacroDefinitions.cpp"
     "src/starlight/core/helper/queue/QueueHelpers.cpp"
     "src/starlight/core/helper/command_buffer/CommandBufferHelpers.cpp"
+    "src/starlight/core/helper/device/DeviceHelpers.cpp"
+    "src/starlight/core/helper/material/MaterialHelpers.cpp"
+    "src/starlight/core/helper/readiness_condition/ReadinessConditionHelpers.cpp"
+    "src/starlight/core/helper/render_phase/RenderPhaseHelpers.cpp"
+    "src/starlight/core/helper/resource/ResourceHelpers.cpp"
+    "src/starlight/core/helper/star_mesh/StarMeshHelpers.cpp"
+    "src/starlight/core/helper/star_object/StarObjectHelpers.cpp"
     "src/starlight/data_structure/dynamic/ThreadSharedObjectPool.cpp"
     "src/starlight/core/WorkerPool.cpp"
     "src/starlight/core/CommandBus.cpp"
@@ -80,6 +102,7 @@ set(${STARLIGHT_NAME}_SOURCE
     "src/starlight/command/command_order/TriggerPass.cpp"
     "src/starlight/command/command_order/DeclareDependency.cpp"
     "src/starlight/command/command_order/GetPassInfo.cpp"
+    "src/starlight/service/detail/material/SwapRetirements.cpp"
     "src/starlight/service/detail/scene_loader/ObjectReader.cpp"
     "src/starlight/command/detail/create_object/FromObjFileLoader.cpp"
     "src/starlight/command/SaveSceneState.cpp"
@@ -111,8 +134,8 @@ set(${STARLIGHT_NAME}_SOURCE
     "src/starlight/core/renderer/CaptureCapableRenderer.cpp"
     "src/starlight/core/renderer/EdgeSubmission.cpp"
     "src/starlight/core/renderer/RenderPhaseHelpers.cpp"
-    "src/starlight/core/transfer/RegisterTransferWait.cpp"
-    "src/starlight/core/transfer/ReadinessCondition.cpp"
+    "src/starlight/core/condition/RegisterTransferWait.cpp"
+    "src/starlight/core/condition/ReadinessCondition.cpp"
     "src/starlight/object/StarObject.cpp"
     "src/starlight/virtual/ModulePlug/ManagerPlug.cpp"
     "src/starlight/virtual/StarMesh.cpp"
@@ -183,7 +206,6 @@ set(${STARLIGHT_NAME}_SOURCE
     "src/starlight/event/RegisterMainGraphicsRenderer.cpp"
     "src/starlight/event/StartOfNextFrame.cpp"
     "src/starlight/event/ManagerReservedMemoryUpdate.cpp"
-    "src/starlight/event/PassCPURecordingWaitResolved.cpp"
     "src/starlight/event/MaterialSwapRolledBack.cpp"
     "src/starlight/event/MaterialSwapCommitted.cpp"
     "src/starlight/event/GetQueue.cpp"
@@ -264,8 +286,10 @@ set(${STARLIGHT_NAME}_SOURCE
     "src/starlight/common/materials/TextureMaterial.cpp"
     "src/starlight/common/helpers/GeometryHelpers.cpp"
     "src/starlight/common/helpers/FileHelpers.cpp"
+    "src/starlight/core/actions/SwapMaterialAction.cpp"
     "src/starlight/internals/CommandBufferContainer.cpp"
-    "src/starlight/internals/CPURecordingWaitContainer.cpp"
+    "src/starlight/internals/PreRecordActions.cpp"
+    "src/starlight/internals/RecordingReadinessGate.cpp"
     "src/starlight/internals/OneTimeCommandBufferSynchronizer.cpp"
     "src/starlight/job/worker/Worker.cpp"
     "src/starlight/job/worker/DefaultWorker.cpp"
@@ -349,6 +373,13 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/core/WorkerPool.hpp"
     "include/starlight/core/helper/queue/QueueHelpers.hpp"
     "include/starlight/core/helper/command_buffer/CommandBufferHelpers.hpp"
+    "include/starlight/core/helper/device/DeviceHelpers.hpp"
+    "include/starlight/core/helper/material/MaterialHelpers.hpp"
+    "include/starlight/core/helper/readiness_condition/ReadinessConditionHelpers.hpp"
+    "include/starlight/core/helper/render_phase/RenderPhaseHelpers.hpp"
+    "include/starlight/core/helper/resource/ResourceHelpers.hpp"
+    "include/starlight/core/helper/star_mesh/StarMeshHelpers.hpp"
+    "include/starlight/core/helper/star_object/StarObjectHelpers.hpp"
     "include/starlight/data_structure/dynamic/ThreadSharedObjectPool.hpp"
     "include/starlight/command/command_order/DeclareDependency.hpp"
     "include/starlight/command/command_order/DeclarePass.hpp"
@@ -391,9 +422,11 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/core/renderer/CaptureCapableRenderer.hpp"
     "include/starlight/core/renderer/EdgeSubmission.hpp"
     "include/starlight/core/renderer/RenderPhaseHelpers.hpp"
-    "include/starlight/core/transfer/RegisterTransferWait.hpp"
-    "include/starlight/core/transfer/ReadinessCondition.hpp"
-    "include/starlight/core/transfer/ReadinessFailurePolicy.hpp"
+    "include/starlight/core/condition/RegisterTransferWait.hpp"
+    "include/starlight/core/condition/Condition.hpp"
+    "include/starlight/core/condition/ConditionStateReport.hpp"
+    "include/starlight/core/condition/ReadinessCondition.hpp"
+    "include/starlight/core/condition/GpuTimelineWait.hpp"
     "include/starlight/common/ThreadSharedResource.hpp"
     "include/starlight/common/Compiler.hpp"
     "include/starlight/common/materials/BumpMaterial.hpp"
@@ -468,7 +501,6 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/event/RegisterMainGraphicsRenderer.hpp"
     "include/starlight/event/StartOfNextFrame.hpp"
     "include/starlight/event/ManagerReservedMemoryUpdate.hpp"
-    "include/starlight/event/PassCPURecordingWaitResolved.hpp"
     "include/starlight/event/MaterialSwapRolledBack.hpp"
     "include/starlight/event/MaterialSwapCommitted.hpp"
     "include/starlight/event/material_swap/SwapResultView.hpp"
@@ -489,6 +521,7 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/service/Service.hpp"
     "include/starlight/service/SceneLoaderService.hpp"
     "include/starlight/service/detail/scene_loader/SceneObjectTracker.hpp"
+    "include/starlight/service/detail/material/SwapRetirements.hpp"
     "include/starlight/service/FrameInFlightControllerService.hpp"
     "include/starlight/service/ScreenCapture.hpp"
     "include/starlight/service/detail/screen_capture/WorkerControllerPolicies.hpp"
@@ -534,8 +567,10 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/core/waiter/one_shot/GenericEvent.hpp"
     "include/starlight/managers/ManagerRenderResource.hpp"
     "include/starlight/systems/StarRenderGroup.hpp"
+    "include/starlight/core/actions/SwapMaterialAction.hpp"
     "include/starlight/internals/CommandBufferContainer.hpp"
-    "include/starlight/internals/CPURecordingWaitContainer.hpp"
+    "include/starlight/internals/PreRecordActions.hpp"
+    "include/starlight/internals/RecordingReadinessGate.hpp"
     "include/starlight/internals/OneTimeCommandBufferSynchronizer.hpp"
     "include/starlight/virtual/StarEntity.hpp"
     "include/starlight/wrappers/graphics/StarTextures/FormatInfo.hpp"
@@ -594,7 +629,6 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/policy/ListenForRenderReadyForFinalization.hpp"
     "include/starlight/policy/event/ListenFor.hpp"
     "include/starlight/policy/event/ListenForManagerReservedMemoryUpdate.hpp"
-    "include/starlight/policy/event/ListenForPassCPURecordingWaitResolved.hpp"
     "include/starlight/policy/event/ListenForMaterialSwapRolledBack.hpp"
     "include/starlight/policy/event/ListenForMaterialSwapCommitted.hpp"
     "include/starlight/core/Exceptions.hpp"

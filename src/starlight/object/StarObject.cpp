@@ -10,7 +10,8 @@
 #include "device/managers/Material.hpp"
 #include "starlight/command/material/MakeMaterial.hpp"
 #include "starlight/command/pipeline/CreatePipeline.hpp"
-#include "starlight/core/transfer/RegisterTransferWait.hpp"
+#include "starlight/core/condition/RegisterTransferWait.hpp"
+#include "starlight/core/helper/star_object/StarObjectHelpers.hpp"
 #include "wrappers/graphics/policies/SubmitDescriptorRequestsPolicy.hpp"
 
 #include "common/helpers/GeometryHelpers.hpp"
@@ -655,33 +656,12 @@ void star::StarObject::updateInstanceData(core::device::DeviceContext &context, 
                                           Handle targetCommandBuffer,
                                           const star::core::graphics::SemaphoreSyncPoint &transferReuqestSyncInfo)
 {
-    bool updateInstanceModel = false, updateInstanceNormal = false;
-
-    {
-        const auto [submitted, semaphoreRecord] = m_instanceInfo.getControllerModel().submitUpdateIfNeeded(
-            context, frameInFlightIndex, transferReuqestSyncInfo);
-        if (submitted)
-        {
-            updateInstanceModel = true;
-
-            star::core::transfer::RegisterTransferWait(
-                context, targetCommandBuffer, m_instanceInfo.getControllerModel().getHandle(frameInFlightIndex),
-                semaphoreRecord, vk::PipelineStageFlagBits::eVertexShader | vk::PipelineStageFlagBits::eFragmentShader);
-        }
-    }
-
-    {
-        const auto [submitted, semaphoreRecord] = m_instanceInfo.getControllerNormal().submitUpdateIfNeeded(
-            context, frameInFlightIndex, transferReuqestSyncInfo);
-        if (submitted)
-        {
-            updateInstanceNormal = true;
-
-            star::core::transfer::RegisterTransferWait(
-                context, targetCommandBuffer, m_instanceInfo.getControllerNormal().getHandle(frameInFlightIndex),
-                semaphoreRecord, vk::PipelineStageFlagBits::eVertexShader | vk::PipelineStageFlagBits::eFragmentShader);
-        }
-    }
+    const bool updateInstanceModel = star::core::SubmitAndRegisterInstanceTransferWait(
+        context, frameInFlightIndex, targetCommandBuffer, transferReuqestSyncInfo, m_instanceInfo.getControllerModel(),
+        "instance model");
+    const bool updateInstanceNormal = star::core::SubmitAndRegisterInstanceTransferWait(
+        context, frameInFlightIndex, targetCommandBuffer, transferReuqestSyncInfo, m_instanceInfo.getControllerNormal(),
+        "instance normal");
 
     if (updateInstanceNormal)
     {

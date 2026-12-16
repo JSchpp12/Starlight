@@ -10,15 +10,12 @@
 namespace star
 {
 /// @brief Default material provider: wraps an already constructed material until make() hands it to the manager.
-/// @details Metadata is delegated to the wrapped material, so the provider cannot drift from the instance.
-/// The material object is constructed by the maker as before; only its manager record and resource work are
-/// deferred to prepRender.
 class MaterialProvider final : public IMaterialProvider
 {
   public:
     explicit MaterialProvider(std::unique_ptr<StarMaterial> material, std::vector<setup::TransferWait> waits = {},
                               setup::RenderResourceSetup::PrepRequest prep = {},
-                              std::vector<ReadinessCondition> conditions = {})
+                              star::core::condition::ReadinessCondition conditions = {})
         : m_material(std::move(material)), m_waits(std::move(waits)), m_prep(std::move(prep)),
           m_conditions(std::move(conditions))
     {
@@ -53,6 +50,6 @@ class MaterialProvider final : public IMaterialProvider
     std::unique_ptr<StarMaterial> m_material;
     std::vector<setup::TransferWait> m_waits;
     setup::RenderResourceSetup::PrepRequest m_prep;
-    std::vector<ReadinessCondition> m_conditions;
+    star::core::condition::ReadinessCondition m_conditions;
 };
 } // namespace star

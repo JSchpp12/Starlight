@@ -117,9 +117,9 @@ makeEdgeAwareSubmissionOverride(const star::core::CommandBus *cmdBus, const star
     star::core::device::manager::ManagerCommandBuffer::BufferSubmissionOverride overrideFn =
         [cmdBus, commandBuffer, signalBinaryCompletion](
             star::StarCommandBuffer &buffer, const star::common::FrameTracker &frameTracker,
-            std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+            vk::Semaphore previousCommandBufferSemaphore,
             std::span<const star::StarCommandBuffer::Data> dataWaits, star::StarQueue &queue) -> vk::Semaphore {
-        return submitEdgeAwarePass(*cmdBus, *commandBuffer, buffer, frameTracker, previousCommandBufferSemaphores,
+        return submitEdgeAwarePass(*cmdBus, *commandBuffer, buffer, frameTracker, previousCommandBufferSemaphore,
                                    dataWaits, queue, signalBinaryCompletion);
     };
 

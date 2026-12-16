@@ -1,6 +1,6 @@
 #pragma once
 
-#include "starlight/core/transfer/ReadinessCondition.hpp"
+#include "starlight/core/condition/ReadinessCondition.hpp"
 #include "starlight/setup/RenderResourceSetup.hpp"
 #include "starlight/virtual/StarMaterial.hpp"
 
@@ -13,8 +13,6 @@
 namespace star
 {
 /// @brief The material recipe held by an object: type-level metadata plus the deferred instance factory.
-/// @details The metadata is needed before an instance exists (phase build and descriptor-pool sizing). `make`
-/// runs at prepRender, when the pass's command buffer is known, and returns the material plus any one-shot work.
 class IMaterialProvider
 {
   public:
@@ -24,7 +22,7 @@ class IMaterialProvider
         std::vector<setup::TransferWait> waits;
         setup::RenderResourceSetup::PrepRequest prep;
         /// @brief Readiness conditions the material service must satisfy before committing the resource.
-        std::vector<ReadinessCondition> conditions;
+        star::core::condition::ReadinessCondition conditions;
     };
 
     virtual ~IMaterialProvider() = default;

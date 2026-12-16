@@ -13,7 +13,10 @@ struct SwapException
         UnknownMaterial,
         IncompatibleResource,
         PreparationFailed,
-        UnknownCommandBufferPass
+        UnknownCommandBufferPass,
+        OutOfSpace,
+        GpuWaitConditionsInvalid,
+        SwapAlreadyPending
     };
 
     Reason reason{Reason::UnknownMaterial};
@@ -31,6 +34,12 @@ struct SwapException
             return "resource preparation failed";
         case Reason::UnknownCommandBufferPass:
             return "the target command buffer for ownership is unknown";
+        case Reason::OutOfSpace:
+            return "the target command buffer is out of action/condition container space";
+        case Reason::GpuWaitConditionsInvalid:
+            return "the incoming resource GPU wait conditions are invalid";
+        case Reason::SwapAlreadyPending:
+            return "a swap is already in flight for this material";
         }
 
         return "swap rejected";

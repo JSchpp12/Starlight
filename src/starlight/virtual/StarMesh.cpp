@@ -4,7 +4,7 @@
 #include "core/device/managers/GraphicsContainer.hpp"
 #include "device/managers/Material.hpp"
 #include "managers/ManagerRenderResource.hpp"
-#include "starlight/core/transfer/RegisterTransferWait.hpp"
+#include "starlight/core/helper/star_mesh/StarMeshHelpers.hpp"
 
 namespace star
 {
@@ -104,24 +104,7 @@ void star::StarMesh::recordRenderPassCommands(vk::CommandBuffer commandBuffer, v
 
 void star::StarMesh::registerTransferWaits(core::device::DeviceContext &context, Handle commandBuffer)
 {
-    const Handle deviceID = context.getDeviceID();
-
-    if (vertBuffer.isInitialized())
-    {
-        const auto &signal =
-            context.getManagerRenderResource().get<StarBuffers::Buffer>(deviceID, vertBuffer)->gpuWorkDoneSignal;
-        if (signal.has_value())
-            core::transfer::RegisterTransferWait(context, commandBuffer, vertBuffer, signal->record,
-                                                 vk::PipelineStageFlagBits::eVertexInput);
-    }
-
-    if (indBuffer.isInitialized())
-    {
-        const auto &signal =
-            context.getManagerRenderResource().get<StarBuffers::Buffer>(deviceID, indBuffer)->gpuWorkDoneSignal;
-        if (signal.has_value())
-            core::transfer::RegisterTransferWait(context, commandBuffer, indBuffer, signal->record,
-                                                 vk::PipelineStageFlagBits::eVertexInput);
-    }
+    core::RegisterMeshBufferTransferWait(context, commandBuffer, vertBuffer, vk::PipelineStageFlagBits::eVertexInput);
+    core::RegisterMeshBufferTransferWait(context, commandBuffer, indBuffer, vk::PipelineStageFlagBits::eVertexInput);
 }
 } // namespace star

@@ -38,7 +38,7 @@ class CopyCmdPolicy
     void waitForSemaphoreIfNecessary(const star::common::FrameTracker &frameTracker) const; 
 
     vk::Semaphore submitBuffer(StarCommandBuffer &buffer, const star::common::FrameTracker &frameTracker,
-                               std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                               vk::Semaphore previousCommandBufferSemaphore,
                                std::span<const star::StarCommandBuffer::Data> dataWaits, StarQueue &queue);
 };
 } // namespace star::service::detail::screen_capture

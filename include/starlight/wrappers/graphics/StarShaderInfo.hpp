@@ -85,6 +85,10 @@ class StarShaderInfo
     };
     struct ShaderInfo
     {
+        /// @brief An info with both optionals unset: no resource bound yet. Needed so containers and builders
+        /// can default-construct the value before a real binding is set.
+        ShaderInfo() = default;
+
         ShaderInfo(const BufferInfo &bufferInfo) : bufferInfo(bufferInfo)
         {
         }
@@ -92,8 +96,6 @@ class StarShaderInfo
         ShaderInfo(const TextureInfo &textureInfo) : textureInfo(textureInfo)
         {
         }
-
-        ~ShaderInfo() = default;
 
         std::optional<BufferInfo> bufferInfo = std::nullopt;
         std::optional<TextureInfo> textureInfo = std::nullopt;

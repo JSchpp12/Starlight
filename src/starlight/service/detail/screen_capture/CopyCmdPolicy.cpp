@@ -24,10 +24,10 @@ Handle CopyCmdPolicy::registerWithManager(core::device::StarDevice &device,
             .willBeSubmittedEachFrame = false,
             .recordOnce = false,
             .overrideBufferSubmissionCallback = [this](StarCommandBuffer &buffer, const star::common::FrameTracker &ft,
-                                                       std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                                                       vk::Semaphore previousCommandBufferSemaphore,
                                                        std::span<const star::StarCommandBuffer::Data> dataWaits,
                                                        StarQueue &queue) {
-                return submitBuffer(buffer, ft, previousCommandBufferSemaphores, dataWaits, queue);
+                return submitBuffer(buffer, ft, previousCommandBufferSemaphore, dataWaits, queue);
             }});
 }
 
@@ -118,7 +118,7 @@ std::vector<vk::ImageMemoryBarrier2> CopyCmdPolicy::getImageBarriersForCleanup()
 }
 
 vk::Semaphore CopyCmdPolicy::submitBuffer(StarCommandBuffer &buffer, const star::common::FrameTracker &frameTracker,
-                                          std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                                          vk::Semaphore previousCommandBufferSemaphore,
                                           std::span<const star::StarCommandBuffer::Data> dataWaits, StarQueue &queue)
 {
     const vk::SemaphoreSubmitInfo signalInfo = vk::SemaphoreSubmitInfo()
@@ -145,9 +145,9 @@ vk::Semaphore CopyCmdPolicy::submitBuffer(StarCommandBuffer &buffer, const star:
     }
     else
     {
-        assert(previousCommandBufferSemaphores != nullptr);
+        assert(previousCommandBufferSemaphore != VK_NULL_HANDLE);
         waitSemaphores[0] = vk::SemaphoreSubmitInfo()
-                                .setSemaphore(previousCommandBufferSemaphores->at(0))
+                                .setSemaphore(previousCommandBufferSemaphore)
                                 .setStageMask(vk::PipelineStageFlagBits2::eAllCommands)
                                 .setValue(0);
     }

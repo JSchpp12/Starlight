@@ -4,21 +4,22 @@
 #include "core/device/managers/Buffer.hpp"
 #include "core/device/managers/GraphicsContainer.hpp"
 #include "core/device/managers/Image.hpp"
+#include "core/graphics/GPUWorkSyncInfo.hpp"
 #include "core/logging/LoggingFactory.hpp"
 #include "device/managers/Material.hpp"
 #include "managers/ManagerRenderResource.hpp"
-#include "starlight/core/transfer/ReadinessCondition.hpp"
-#include "starlight/core/transfer/RegisterTransferWait.hpp"
-#include "starlight/event/MaterialSwapRolledBack.hpp"
+#include "starlight/core/condition/RegisterTransferWait.hpp"
+#include "starlight/core/helper/device/DeviceHelpers.hpp"
+#include "starlight/core/helper/material/MaterialHelpers.hpp"
+#include "starlight/core/helper/resource/ResourceHelpers.hpp"
+#include "starlight/setup/RenderResourceSetup.hpp"
 #include "virtual/StarMaterial.hpp"
 #include "wrappers/graphics/StarShaderInfo.hpp"
 
-#include <algorithm>
 #include <cassert>
 #include <chrono>
 #include <exception>
 #include <expected>
-#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -63,11 +64,11 @@ static bool IsCompatibleIncomingHandle(const star::Handle &handle,
 }
 
 MaterialService::MaterialService(MaterialService &&other) noexcept
-    : m_defaultOnFailure(other.m_defaultOnFailure), m_listenForSet(*this), m_listenForMake(*this),
-      m_listenForFrame(*this), m_listenForWaitResolved(*this), m_context(other.m_context), m_device(other.m_device),
+    : m_defaultFailureMode(other.m_defaultFailureMode), m_listenForSet(*this), m_listenForMake(*this),
+      m_listenForFrameStart(*this), m_listenForCommitted(*this), m_listenForRollback(*this),
+      m_retirements(std::move(other.m_retirements)), m_context(other.m_context), m_device(other.m_device),
       m_graphicsManagers(other.m_graphicsManagers), m_cmdBus(other.m_cmdBus), m_evtBus(other.m_evtBus),
-      m_transactions(std::move(other.m_transactions)), m_retires(std::move(other.m_retires)),
-      m_commitBuffer(std::move(other.m_commitBuffer)), m_commitCount(other.m_commitCount), m_listenersInitialized(false)
+      m_listenersInitialized(false)
 {
     assert(!other.m_listenersInitialized && "MaterialService must be moved before init");
 
@@ -94,48 +95,71 @@ void MaterialService::init()
     if (m_listenersInitialized)
         return;
 
-    m_commitBuffer.resize(5);
-    m_commitCount = 0;
-
     initListeners(*m_cmdBus);
-    initListeners(*m_evtBus);
+    m_listenForFrameStart.init(*m_evtBus);
+    m_listenForCommitted.init(*m_evtBus);
+    m_listenForRollback.init(*m_evtBus);
     m_listenersInitialized = true;
 }
 
 void MaterialService::shutdown()
 {
-    if (m_listenersInitialized && m_cmdBus != nullptr && m_evtBus != nullptr)
+    if (m_evtBus != nullptr)
+    {
+        m_listenForFrameStart.cleanup(*m_evtBus);
+        m_listenForCommitted.cleanup(*m_evtBus);
+        m_listenForRollback.cleanup(*m_evtBus);
+    }
+
+    if (m_listenersInitialized && m_cmdBus != nullptr)
     {
         cleanupListeners(*m_cmdBus);
-        cleanupListeners(*m_evtBus);
         m_listenersInitialized = false;
     }
 
-    // One-shot setups are owned by the pass requests and drained by DeviceContext's pending-work cleanup. Anything
-    // still in the retire queue was ungated (the owning pass was never triggered) or waiting on a producer; the
-    // engine waits for device idleness before services shut down, so a published resource can be destroyed now.
-    // A slot that is still pending belongs to its producer and the manager, and is left alone.
+    // Teardown backstop: releases parked retired resources while the device is idle (the engine waits for idleness
+    // before services shut down, with the resource managers still alive).
     if (m_device != nullptr && m_graphicsManagers != nullptr)
-    {
-        auto &imageManager = m_graphicsManagers->imageManager;
-        auto &bufferManager = m_graphicsManagers->bufferManager;
+        m_retirements.shutdown(*m_device, m_graphicsManagers->imageManager, m_graphicsManagers->bufferManager);
+}
 
-        for (const auto &entry : m_retires)
-        {
-            if (entry.isImage)
-            {
-                if (imageManager.isReady(entry.handle))
-                    imageManager.deleteRequest(*m_device, entry.handle);
-            }
-            else if (bufferManager.isReady(entry.handle))
-            {
-                bufferManager.deleteRequest(*m_device, entry.handle);
-            }
-        }
+void MaterialService::onStartOfNextFrame(const star::event::StartOfNextFrame &event, bool &keepAlive)
+{
+    keepAlive = true;
+
+    assert(m_device != nullptr && "Device should never be null. Make sure to set it in the init function");
+    assert(m_graphicsManager != nullptr && "Graphics manager pointer should not be null");
+
+    m_retirements.drain(*m_device, m_graphicsManagers->imageManager, m_graphicsManagers->bufferManager);
+}
+
+void MaterialService::onMaterialSwapCommitted(const star::event::MaterialSwapCommitted &event, bool &keepAlive)
+{
+    keepAlive = true;
+
+    // The event arrives synchronously where the swap committed, so parking is ordered exactly as before.
+    event.getResults().forEach([this](const star::MaterialSwapCommitInfo &commit) {
+        if (const auto record = m_retirements.takePendingSwap(commit.material); record.has_value())
+            m_retirements.park(record->previousResource, record->gate);
+    });
+}
+
+void MaterialService::onMaterialSwapRolledBack(const star::event::MaterialSwapRolledBack &event, bool &keepAlive)
+{
+    keepAlive = true;
+
+    const auto record = m_retirements.takePendingSwap(event.getMaterial());
+    if (!record.has_value())
+    {
+        core::logging::warning("MaterialService: rollback for a material without a pending swap record");
+        return;
     }
 
-    m_retires.clear();
-    m_transactions.clear();
+    // The rollback reverts the swap: the unrecorded one-shot definition is abandoned and the rejected resource
+    // retires once the swap's recording has executed.
+    core::AbandonSwapDefinition(*m_context, record->pass, record->definition, record->gate);
+
+    m_retirements.park(record->newResource, record->gate);
 }
 
 void MaterialService::onMakeMaterial(command::material::MakeMaterial &cmd)
@@ -147,18 +171,14 @@ void MaterialService::onMakeMaterial(command::material::MakeMaterial &cmd)
     // register a transfer wait: a failed transfer never signals its timeline, which would hang the pass submission.
     setup::RenderResourceSetup::ResourcePrepDefinition definition;
     bool prepareSucceeded = true;
-    try
-    {
-        if (cmd.prep.prepare)
-            cmd.prep.prepare(*m_context, definition);
-    }
-    catch (const std::exception &e)
+    if (const auto error = core::PrepareResourceDefinition(cmd.prep, *m_context, definition); error.has_value())
     {
         prepareSucceeded = false;
-        core::logging::warning("MaterialService: material resource preparation failed: ", e.what());
+        core::logging::warning("MaterialService: material resource preparation failed: ", *error);
     }
 
-    if (prepareSucceeded && !cmd.conditions.empty() && !star::WaitForReadiness(cmd.conditions, kInitialGateTimeout))
+    if (prepareSucceeded && !cmd.conditions.empty() &&
+        !star::core::condition::WaitForReadiness(cmd.conditions, kInitialGateTimeout))
     {
         // The initial material has no previous resource to keep, and MakeMaterial's reply has no failure channel.
         STAR_THROW("MaterialService: initial material readiness gate failed; aborting");
@@ -168,8 +188,14 @@ void MaterialService::onMakeMaterial(command::material::MakeMaterial &cmd)
     {
         // The pass must not submit its timeline waits until these transfer resources are CPU-published.
         for (const auto &wait : cmd.waits)
-            core::transfer::RegisterTransferWait(*m_context, cmd.commandBuffer, wait.key, wait.semaphoreRecord,
-                                                 wait.stages);
+        {
+            if (!core::condition::RegisterTransferWait(*m_context, cmd.commandBuffer, wait.key, wait.semaphoreRecord,
+                                                       wait.stages))
+            {
+                core::logging::warning("MaterialService: failed to register transfer wait for material resource ",
+                                       wait.key.getID());
+            }
+        }
 
         auto &record = m_context->getManagerCommandBuffer().m_manager.get(cmd.commandBuffer);
         // Initial material setup has no rollback transaction; the pass's one-shot setup owns the definition.
@@ -179,9 +205,7 @@ void MaterialService::onMakeMaterial(command::material::MakeMaterial &cmd)
     {
         // No pass will record this work (or the prep failed). cleanupRender assumes device idleness at teardown only,
         // so wait explicitly before releasing while the app is running.
-        if (m_device != nullptr)
-            m_device->getVulkanDevice().waitIdle();
-        definition.releaseAssumeDeviceIdle(*m_context);
+        core::ReleasePreparedDefinitionAssumeDeviceIdle(m_device, *m_context, definition);
     }
 
     const Handle handle =
@@ -193,6 +217,44 @@ void MaterialService::onSetMaterialResource(command::material::SetMaterialResour
 {
     assert(m_graphicsManagers != nullptr);
     assert(m_context != nullptr && "MaterialService requires a DeviceContext to place one-shot work");
+
+    std::optional<core::graphics::SemaphoreSyncPoint> gate;
+
+    // Rolls back whatever part of the request has already committed. Each non-null pointer is passed only once that
+    // resource exists, so every rejection path can share this cleanup without touching anything it did not create.
+    auto cleanupInProcessResources = [&](setup::RenderResourceSetup::ResourcePrepDefinition *preparedDefinition,
+                                         const setup::RenderResourceSetup::DefinitionId *addedDefinitionId,
+                                         OneTimeCommandBufferSynchronizer::WaitRegistration *registeredGpuWait,
+                                         const Handle *pendingSwapMaterial, const Handle *incomingResource) -> void {
+        if (addedDefinitionId != nullptr)
+            core::AbandonSwapDefinition(*m_context, cmd.recordingCommandBuffer, *addedDefinitionId, gate);
+        if (registeredGpuWait != nullptr)
+        {
+            auto &passRecord = m_context->getManagerCommandBuffer().m_manager.get(cmd.recordingCommandBuffer);
+            passRecord.rollbackGPUWaitConditionOneTime(*registeredGpuWait);
+        }
+
+        if (pendingSwapMaterial != nullptr)
+            if (!m_retirements.takePendingSwap(*pendingSwapMaterial).has_value())
+            {
+                core::logging::warning(
+                    "During handling of failed material setting, failed to rollback out of pending swap material");
+            }
+
+        if (preparedDefinition != nullptr || incomingResource != nullptr)
+        {
+            // The transfer may have submitted GPU work. Wait through the raw device (DeviceContext::waitIdle() would
+            // tear down the task manager mid-run), then free the abandoned per-make resources and the resource
+            // record.
+            if (preparedDefinition != nullptr)
+                core::ReleasePreparedDefinitionAssumeDeviceIdle(m_device, *m_context, *preparedDefinition);
+            else
+                core::WaitForDeviceIdle(m_device);
+
+            if (incomingResource != nullptr)
+                deleteIncomingResource(*incomingResource);
+        }
+    };
 
     auto &materials = m_graphicsManagers->materialManager;
     auto *material = materials.getMaterial(cmd.target.material);
@@ -216,324 +278,112 @@ void MaterialService::onSetMaterialResource(command::material::SetMaterialResour
 
     // Prepare first: the incoming resource's one-shot work is required by the owning pass.
     setup::RenderResourceSetup::ResourcePrepDefinition definition;
-    bool prepareSucceeded = true;
-    std::string prepareError;
-    try
+    if (const auto error = core::PrepareResourceDefinition(cmd.prep, *m_context, definition); error.has_value())
     {
-        if (cmd.prep.prepare)
-            cmd.prep.prepare(*m_context, definition);
-    }
-    catch (const std::exception &e)
-    {
-        prepareSucceeded = false;
-        prepareError = e.what();
-        core::logging::warning("MaterialService: resource preparation failed: ", e.what());
-    }
+        cleanupInProcessResources(&definition, nullptr, nullptr, nullptr, &cmd.incoming.handle);
 
-    if (!prepareSucceeded)
-    {
-        // The transfer may have submitted GPU work. Wait through the raw device (DeviceContext::waitIdle() would
-        // tear down the task manager mid-run), then free the abandoned per-make resources and the resource record.
-        if (m_device != nullptr)
-            m_device->getVulkanDevice().waitIdle();
-
-        definition.releaseAssumeDeviceIdle(*m_context);
-        deleteIncomingResource(cmd.incoming);
-
-        cmd.getReply().set(std::unexpected(exception::SwapException{
-            .reason = exception::SwapException::Reason::PreparationFailed, .detail = std::move(prepareError)}));
+        cmd.getReply().set(std::unexpected(
+            exception::SwapException{.reason = exception::SwapException::Reason::PreparationFailed, .detail = *error}));
         return;
     }
 
-    const Handle pass = cmd.recordingCommandBuffer;
+    if (!cmd.recordingCommandBuffer.isInitialized())
+    {
+        // error state, target pass must always be initialized
+        cleanupInProcessResources(&definition, nullptr, nullptr, nullptr, &cmd.incoming.handle);
+        cmd.getReply().set(std::unexpected(
+            exception::SwapException{.reason = exception::SwapException::Reason::UnknownCommandBufferPass,
+                                     .detail = "SetMaterialResource for an unknown command buffer"}));
+        return;
+    }
+
+    {
+        const auto recordingInfo = core::graphics::GetRecordingSubmissionInfo(*m_context, cmd.recordingCommandBuffer);
+        if (recordingInfo.gate.semaphore != VK_NULL_HANDLE && recordingInfo.gate.signalValue != 0)
+            gate = recordingInfo.gate;
+    }
+
+    auto &passRecord = m_context->getManagerCommandBuffer().m_manager.get(cmd.recordingCommandBuffer);
+
+    // GPU timeline ordering and CPU readiness are separate paths: the pass waits on the transfer timeline at
+    // submission regardless of the CPU verdict, while the CPU conditions park with the swap and gate both the pass's
+    // recording (pool evaluation) and the swap's verdict.
+    auto registeredGpuWait = passRecord.registerGPUWaitConditionOneTime(cmd.incoming.gpuWait);
+    if (!registeredGpuWait.has_value())
+    {
+        core::logging::warning(
+            "MaterialService: incoming material resource has no initialized GPU wait semaphore record; rejecting");
+        cleanupInProcessResources(&definition, nullptr, nullptr, nullptr, &cmd.incoming.handle);
+        cmd.getReply().set(std::unexpected(exception::SwapException{
+            .reason = exception::SwapException::Reason::GpuWaitConditionsInvalid,
+            .detail = "incoming material resource has no initialized GPU wait semaphore record"}));
+        return;
+    }
+
+    const auto definitionId = passRecord.add(std::move(definition));
+
+    bool recorded{false};
     const auto previousInfo =
         material->getResourceInfo(cmd.target.setIndex, cmd.target.bindingIndex, cmd.target.frameInFlightIndex);
     const Handle previousResource = previousInfo.has_value() ? ResourceHandleOf(*previousInfo) : Handle{};
     const Handle newResource = cmd.incoming.handle;
 
-    std::vector<Handle> conditionResources;
-    conditionResources.reserve(cmd.incoming.readiness.size());
-    for (const auto &condition : cmd.incoming.readiness)
-        conditionResources.push_back(condition.resource);
+    recorded = m_retirements.recordPendingSwap(cmd.target.material,
+                                               detail::material::PendingSwap{.pass = cmd.recordingCommandBuffer,
+                                                                             .definition = definitionId,
+                                                                             .gate = gate,
+                                                                             .previousResource = previousResource,
+                                                                             .newResource = newResource});
 
-    std::optional<core::graphics::SemaphoreSyncPoint> gate;
-    if (pass.isInitialized())
+    if (!recorded)
     {
-        const auto recordingInfo = core::graphics::GetRecordingSubmissionInfo(*m_context, pass);
-        if (recordingInfo.gate.semaphore != VK_NULL_HANDLE && recordingInfo.gate.signalValue != 0)
-            gate = recordingInfo.gate;
-    }
-
-    const auto onFailure = cmd.onFailure != nullptr ? cmd.onFailure : m_defaultOnFailure;
-
-    if (!pass.isInitialized())
-    {
-        // error state, target pass must always be initialized
-        cmd.getReply().set(std::unexpected(
-            exception::SwapException{.reason = exception::SwapException::Reason::UnknownCommandBufferPass,
-                                     .detail = "SetMaterialResource for an unknown material"}));
+        core::logging::warning("MaterialService: a swap is already in flight for material ",
+                               cmd.target.material.getID(), "; rejecting without replacing its pending swap record");
+        cleanupInProcessResources(nullptr, &definitionId, registeredGpuWait.has_value() ? &*registeredGpuWait : nullptr,
+                                  nullptr, &cmd.incoming.handle);
+        cmd.getReply().set(
+            std::unexpected(exception::SwapException{.reason = exception::SwapException::Reason::SwapAlreadyPending,
+                                                     .detail = "a swap is already in flight for this material"}));
         return;
     }
 
-    const auto definitionId = m_context->getManagerCommandBuffer().m_manager.get(pass).add(std::move(definition));
+    // Everything the binding reaction needs is resolved right now: no material-manager lookups at resolution time.
+    // The parked action decides rollback vs terminate.
+    core::actions::SwapMaterialAction swapAction = core::actions::SwapMaterialAction::Builder{}
+                                                       .setTarget(cmd.target)
+                                                       .setMaterial(material)
+                                                       .setNewInfo(ToShaderInfo(newResource, *m_graphicsManagers))
+                                                       .setNewResource(newResource)
+                                                       .setFailureMode(m_defaultFailureMode)
+                                                       .setEventBus(*m_evtBus)
+                                                       .build();
 
-    // Material conditions are gated by the owning pass; the transaction handler decides rollback vs terminate.
-    core::transfer::RegisterPassConditions(*m_context, pass, std::move(cmd.incoming.readiness),
-                                           ReadinessFailurePolicy::KeepPrevious);
-
-    m_transactions.push_back(SwapTransaction{.target = cmd.target,
-                                             .pass = pass,
-                                             .newResource = newResource,
-                                             .previousResource = previousResource,
-                                             .onFailure = onFailure,
-                                             .gate = gate,
-                                             .definition = definitionId,
-                                             .conditionResources = std::move(conditionResources)});
-
-    cmd.getReply().set(
-        std::expected<command::material::SwapStatus, exception::SwapException>{command::material::SwapStatus::Pending});
+    if (!passRecord.addPreRecordAction(std::move(swapAction), std::move(cmd.incoming.readiness)))
+    {
+        core::logging::warning("MaterialService: a pre-record action was dropped; rolling back its pending swap, "
+                               "definition, GPU wait, and incoming resource");
+        cleanupInProcessResources(nullptr, &definitionId, registeredGpuWait.has_value() ? &*registeredGpuWait : nullptr,
+                                  &cmd.target.material, &cmd.incoming.handle);
+        cmd.getReply().set(
+            std::unexpected{exception::SwapException{.reason = exception::SwapException::Reason::OutOfSpace,
+                                                     .detail = "The command buffer action container is out of space"}});
+    }
+    else
+    {
+        cmd.getReply().set(std::expected<command::material::SwapStatus, exception::SwapException>{
+            command::material::SwapStatus::Pending});
+    }
 }
 
-void MaterialService::deleteIncomingResource(const command::material::set_material_resource::IncomingResource &incoming)
+void MaterialService::deleteIncomingResource(const Handle &handle)
 {
-    const Handle handle = incoming.handle;
     if (!handle.isInitialized())
         return;
 
-    auto &imageManager = m_graphicsManagers->imageManager;
-    auto &bufferManager = m_graphicsManagers->bufferManager;
-
-    if (handle.getType() == imageManager.getHandleType())
+    if (core::TryDeletePublishedResource(*m_device, m_graphicsManagers->imageManager, m_graphicsManagers->bufferManager,
+                                         handle) == core::PublishedResourceDeleteResult::UnknownType)
     {
-        if (imageManager.isReady(handle))
-            imageManager.deleteRequest(*m_device, handle);
-        return;
-    }
-
-    if (handle.getType() == bufferManager.getHandleType())
-    {
-        if (bufferManager.isReady(handle))
-            bufferManager.deleteRequest(*m_device, handle);
-        return;
-    }
-
-    core::logging::warning("MaterialService: cannot delete incoming resource with an unknown handle type");
-}
-
-void MaterialService::onStartOfNextFrame(const event::StartOfNextFrame &, bool &keepAlive)
-{
-    finalizeTransactions();
-    flushCommits();
-    drainRetires();
-
-    keepAlive = true;
-}
-
-void MaterialService::onPassCPURecordingWaitResolved(const event::PassCPURecordingWaitResolved &event, bool &keepAlive)
-{
-    keepAlive = true;
-
-    const auto intersects = [](const std::vector<Handle> &resources, const Handle &resource) {
-        return std::find(resources.begin(), resources.end(), resource) != resources.end();
-    };
-
-    const auto touched = [&](const std::vector<Handle> &resources, const SwapTransaction &transaction) {
-        if (transaction.newResource.isInitialized() && intersects(resources, transaction.newResource))
-            return true;
-
-        return std::any_of(transaction.conditionResources.begin(), transaction.conditionResources.end(),
-                           [&](const Handle &resource) { return intersects(resources, resource); });
-    };
-
-    for (const auto &result : event.getResults())
-    {
-        for (auto it = m_transactions.begin(); it != m_transactions.end();)
-        {
-            if (it->pass != result.pass)
-            {
-                ++it;
-                continue;
-            }
-
-            if (touched(result.failedResources, *it))
-            {
-                it->onFailure(*this, *it);
-                it = m_transactions.erase(it);
-                continue;
-            }
-
-            if (touched(result.pendingResources, *it))
-            {
-                // The pass skipped this frame; keep the previous resource until a later result arrives.
-                it->sawResult = true;
-                it->pending = true;
-                ++it;
-                continue;
-            }
-
-            // Every resource this swap depends on was ready; commit the new binding.
-            commitSwap(*it);
-            it = m_transactions.erase(it);
-        }
-    }
-
-    flushCommits();
-}
-
-void MaterialService::commitSwap(SwapTransaction &transaction)
-{
-    auto *material = m_graphicsManagers->materialManager.getMaterial(transaction.target.material);
-    if (material == nullptr)
-    {
-        // The material no longer exists; treat the swap as rolled back so the app still gets a terminal event.
-        RollbackSwap(*this, transaction);
-        return;
-    }
-
-    material->setResourceHandle(transaction.target.setIndex, transaction.target.bindingIndex,
-                                ToShaderInfo(transaction.newResource, *m_graphicsManagers),
-                                transaction.target.frameInFlightIndex);
-
-    recordCommit(transaction.target.material, transaction.newResource);
-
-    if (transaction.previousResource.isInitialized())
-        queueRetire(transaction.previousResource, transaction.gate);
-}
-
-void MaterialService::recordCommit(const Handle &material, const Handle &newResource)
-{
-    if (m_commitCount >= m_commitBuffer.size())
-        m_commitBuffer.resize(m_commitBuffer.empty() ? 5 : m_commitBuffer.size() * 2);
-
-    m_commitBuffer[m_commitCount++] = {.material = material, .newResource = newResource};
-}
-
-void MaterialService::flushCommits()
-{
-    if (m_commitCount == 0)
-        return;
-
-    if (m_evtBus != nullptr)
-    {
-        m_evtBus->emit(event::MaterialSwapCommitted{
-            std::span<const MaterialSwapCommitInfo>{m_commitBuffer.data(), m_commitCount}});
-    }
-
-    m_commitCount = 0;
-}
-
-void MaterialService::RollbackSwap(MaterialService &service, SwapTransaction &transaction)
-{
-    if (transaction.pass.isInitialized())
-    {
-        service.m_context->getManagerCommandBuffer()
-            .m_manager.get(transaction.pass)
-            .abandon(transaction.definition, transaction.gate.value_or(core::graphics::SemaphoreSyncPoint{}));
-    }
-
-    if (transaction.newResource.isInitialized())
-        service.queueRetire(transaction.newResource, transaction.gate);
-
-    if (service.m_evtBus != nullptr)
-        service.m_evtBus->emit(
-            event::MaterialSwapRolledBack{transaction.target.material, transaction.previousResource});
-}
-
-void MaterialService::TerminateSwap(MaterialService &, SwapTransaction &)
-{
-    core::logging::error("MaterialService: material swap failed with a Terminate policy; aborting");
-    std::terminate();
-}
-
-void MaterialService::finalizeTransactions()
-{
-    for (auto it = m_transactions.begin(); it != m_transactions.end();)
-    {
-        if (it->pending)
-        {
-            // Waiting for a later pass result; keep the previous resource alive.
-            ++it;
-            continue;
-        }
-
-        // No result arrived (the pass was not submitted this frame); treat it as committed.
-        commitSwap(*it);
-        it = m_transactions.erase(it);
-    }
-}
-
-void MaterialService::queueRetire(const Handle &resource, std::optional<core::graphics::SemaphoreSyncPoint> gate)
-{
-    if (m_graphicsManagers == nullptr || !resource.isInitialized())
-        return;
-
-    RetireEntry entry{};
-    entry.handle = resource;
-
-    if (resource.getType() == m_graphicsManagers->imageManager.getHandleType())
-    {
-        entry.isImage = true;
-    }
-    else if (resource.getType() == m_graphicsManagers->bufferManager.getHandleType())
-    {
-        entry.isImage = false;
-    }
-    else
-    {
-        core::logging::warning("MaterialService: replaced resource has an unknown handle type; it will not be retired");
-        return;
-    }
-
-    if (gate.has_value())
-        entry.gate = gate;
-    else
-        core::logging::warning(
-            "MaterialService: no recording gate available for a retired resource; held until teardown");
-
-    m_retires.push_back(std::move(entry));
-}
-
-void MaterialService::drainRetires()
-{
-    if (m_device == nullptr || m_graphicsManagers == nullptr)
-        return;
-
-    const vk::Device device = m_device->getVulkanDevice();
-    auto &imageManager = m_graphicsManagers->imageManager;
-    auto &bufferManager = m_graphicsManagers->bufferManager;
-
-    for (auto it = m_retires.begin(); it != m_retires.end();)
-    {
-        if (!it->gate || device.getSemaphoreCounterValue(it->gate->semaphore) < it->gate->signalValue)
-        {
-            ++it;
-            continue;
-        }
-
-        if (it->isImage)
-        {
-            // A slot whose producer has not published yet still belongs to that producer; deleting it would strand
-            // the texture it later creates. Retry next frame.
-            if (!imageManager.isReady(it->handle))
-            {
-                ++it;
-                continue;
-            }
-
-            imageManager.deleteRequest(*m_device, it->handle);
-        }
-        else
-        {
-            if (!bufferManager.isReady(it->handle))
-            {
-                ++it;
-                continue;
-            }
-
-            bufferManager.deleteRequest(*m_device, it->handle);
-        }
-
-        it = m_retires.erase(it);
+        core::logging::warning("MaterialService: cannot delete incoming resource with an unknown handle type");
     }
 }
 
@@ -543,21 +393,9 @@ void MaterialService::initListeners(core::CommandBus &bus)
     m_listenForMake.init(bus);
 }
 
-void MaterialService::initListeners(common::EventBus &bus)
-{
-    m_listenForFrame.init(bus);
-    m_listenForWaitResolved.init(bus);
-}
-
 void MaterialService::cleanupListeners(core::CommandBus &bus)
 {
     m_listenForSet.cleanup(bus);
     m_listenForMake.cleanup(bus);
-}
-
-void MaterialService::cleanupListeners(common::EventBus &bus)
-{
-    m_listenForFrame.cleanup(bus);
-    m_listenForWaitResolved.cleanup(bus);
 }
 } // namespace star::service
