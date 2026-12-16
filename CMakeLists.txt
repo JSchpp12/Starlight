@@ -3,7 +3,7 @@
 SET(STARLIGHT_NAME "starlight")
 project(${STARLIGHT_NAME}
     LANGUAGES C CXX
-    VERSION 1.8.0
+    VERSION 1.8.1
 )
 
 # UndefinedBehaviorSanitizer (mirrors the superproject's STAR_ENABLE_UBSAN).
@@ -519,6 +519,7 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/policy/ListenForGetQueuePolicy.hpp"
     "include/starlight/core/graphics/shader/BasicIncluder.hpp"
     "include/starlight/service/Service.hpp"
+    "include/starlight/service/LibraryStore.hpp"
     "include/starlight/service/SceneLoaderService.hpp"
     "include/starlight/service/detail/scene_loader/SceneObjectTracker.hpp"
     "include/starlight/service/detail/material/SwapRetirements.hpp"
