@@ -3,7 +3,7 @@
 SET(STARLIGHT_NAME "starlight")
 project(${STARLIGHT_NAME}
     LANGUAGES C CXX
-    VERSION 1.7.1
+    VERSION 1.8.0
 )
 
 # UndefinedBehaviorSanitizer (mirrors the superproject's STAR_ENABLE_UBSAN).
