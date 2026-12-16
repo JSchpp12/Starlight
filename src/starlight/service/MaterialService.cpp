@@ -128,7 +128,7 @@ void MaterialService::onStartOfNextFrame(const star::event::StartOfNextFrame &ev
     keepAlive = true;
 
     assert(m_device != nullptr && "Device should never be null. Make sure to set it in the init function");
-    assert(m_graphicsManager != nullptr && "Graphics manager pointer should not be null");
+    assert(m_graphicsManagers != nullptr && "Graphics manager pointer should not be null");
 
     m_retirements.drain(*m_device, m_graphicsManagers->imageManager, m_graphicsManagers->bufferManager);
 }
