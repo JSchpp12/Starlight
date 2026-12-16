@@ -4,9 +4,8 @@
 
 namespace star::event
 {
-MaterialSwapRolledBack::MaterialSwapRolledBack(Handle material, Handle previousResource)
-    : common::IEvent(common::HandleTypeRegistry::instance().registerType(GetUniqueTypeName())),
-      m_material(std::move(material)), m_previousResource(std::move(previousResource))
+MaterialSwapRolledBack::MaterialSwapRolledBack(const Handle &material)
+    : common::IEvent(common::HandleTypeRegistry::instance().registerType(GetUniqueTypeName())), m_material(material)
 {
 }
 } // namespace star::event

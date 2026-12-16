@@ -67,12 +67,11 @@ class DeviceContext : public star::common::IDeviceContext
 
         vk::Semaphore update(const common::FrameTracker &frameTracker)
         {
-            return m_manager.update(m_device, frameTracker, m_eventBus);
+            return m_manager.update(m_device, frameTracker);
         }
 
         StarDevice &m_device;
         manager::ManagerCommandBuffer &m_manager;
-        common::EventBus &m_eventBus;
     };
     DeviceContext();
     explicit DeviceContext(StarDevice device);
@@ -133,8 +132,7 @@ class DeviceContext : public star::common::IDeviceContext
     {
         assert(m_commandBufferManager);
 
-        return ManagerCommandBufferWrapper{
-            .m_device = m_device, .m_manager = *m_commandBufferManager, .m_eventBus = m_eventBus};
+        return ManagerCommandBufferWrapper{.m_device = m_device, .m_manager = *m_commandBufferManager};
     }
 
     ManagerRenderResource &getManagerRenderResource()

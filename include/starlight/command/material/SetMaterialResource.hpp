@@ -1,6 +1,7 @@
 #pragma once
 
-#include <starlight/core/transfer/ReadinessCondition.hpp>
+#include <starlight/core/condition/GpuTimelineWait.hpp>
+#include <starlight/core/condition/ReadinessCondition.hpp>
 #include <starlight/exception/SwapException.hpp>
 #include <starlight/setup/RenderResourceSetup.hpp>
 
@@ -12,13 +13,6 @@
 #include <optional>
 #include <string_view>
 #include <utility>
-#include <vector>
-
-namespace star::service
-{
-class MaterialService;
-struct SwapTransaction;
-} // namespace star::service
 
 namespace star::command::material
 {
@@ -34,7 +28,10 @@ struct IncomingResource
 {
     /// @brief Initialized Image-manager or Buffer-manager handle. The handle type is the resource kind.
     Handle handle;
-    std::vector<ReadinessCondition> readiness;
+    /// @brief CPU readiness conditions gating the pass recording and the swap action's verdict.
+    star::core::condition::ReadinessCondition readiness;
+    /// @brief GPU timeline wait the pass submission must observe, independent of the CPU gate.
+    star::core::condition::GpuTimelineWait gpuWait;
 };
 } // namespace set_material_resource
 
@@ -47,10 +44,7 @@ struct MaterialTarget
     std::optional<size_t> frameInFlightIndex;
 };
 
-/// @brief Function executed when the swap fails. A raw function pointer; the handler receives the service and record.
-using SwapFailureHandler = void (*)(service::MaterialService &, service::SwapTransaction &);
-
-/// @brief Successful swap request state. The material commits when the owning pass confirms readiness.
+/// @brief Successful swap request state. The material commits when its pass's CPU recording waits resolve.
 enum class SwapStatus : std::uint8_t
 {
     Pending
@@ -67,10 +61,9 @@ struct SetMaterialResource
     }
 
     SetMaterialResource(MaterialTarget target, Handle recordingCommandBuffer,
-                        set_material_resource::IncomingResource incoming, setup::RenderResourceSetup::PrepRequest prep,
-                        SwapFailureHandler onFailure = nullptr)
+                        set_material_resource::IncomingResource incoming, setup::RenderResourceSetup::PrepRequest prep)
         : target(std::move(target)), recordingCommandBuffer(std::move(recordingCommandBuffer)),
-          incoming(std::move(incoming)), prep(std::move(prep)), onFailure(onFailure)
+          incoming(std::move(incoming)), prep(std::move(prep))
     {
     }
 
@@ -80,7 +73,5 @@ struct SetMaterialResource
     set_material_resource::IncomingResource incoming;
     /// @brief One-shot work for the new resource, prepared by the service and owned by the pass.
     setup::RenderResourceSetup::PrepRequest prep;
-    /// @brief Executed on a failed swap. Null uses the service default.
-    SwapFailureHandler onFailure{nullptr};
 };
 } // namespace star::command::material

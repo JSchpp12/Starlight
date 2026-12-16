@@ -1,7 +1,7 @@
 #pragma once
 
-#include <starlight/core/transfer/ReadinessCondition.hpp>
-#include <starlight/core/transfer/ReadinessFailurePolicy.hpp>
+#include <starlight/core/condition/ReadinessCondition.hpp>
+#include <starlight/core/helper/readiness_condition/ReadinessConditionHelpers.hpp>
 
 #include <star_common/Handle.hpp>
 #include <star_common/IServiceCommand.hpp>
@@ -21,10 +21,6 @@ inline constexpr const char *GetTypeName()
 } // namespace force_cpu_recording_wait
 
 /// @brief Require a command buffer to block until transfer resources are CPU-published before it records.
-/// @details Resources may be Image-manager handles, Buffer-manager handles, or legacy `"stBuffer"`
-/// ManagerRenderResource handles (engine-uploaded vertex/instance/uniform buffers). An initialized `pass` targets that
-/// pass's container; leaving it unset targets the frame-wide container drained immediately before the finalization
-/// phase records.
 struct ForceCPURecordingWait : public star::common::IServiceCommand
 {
     static constexpr std::string_view GetUniqueTypeName()
@@ -50,15 +46,15 @@ struct ForceCPURecordingWait : public star::common::IServiceCommand
         return *this;
     }
 
-    ForceCPURecordingWait &addCondition(ReadinessCondition condition)
+    ForceCPURecordingWait &addCondition(const star::core::condition::ReadinessCondition &condition)
     {
-        conditions.push_back(std::move(condition));
+        core::AddReadinessConditions(conditions, condition);
         return *this;
     }
 
-    ForceCPURecordingWait &setFailurePolicy(ReadinessFailurePolicy value)
+    ForceCPURecordingWait &setFailureMode(star::core::condition::ConditionFailureMode value)
     {
-        onFailure = value;
+        failureMode = value;
         return *this;
     }
 
@@ -66,7 +62,9 @@ struct ForceCPURecordingWait : public star::common::IServiceCommand
     /// @brief Resources whose readiness kind is inferred from the handle type.
     std::vector<Handle> resources{};
     /// @brief Explicitly typed readiness conditions (take precedence over inferred ones for the same resource).
-    std::vector<ReadinessCondition> conditions{};
-    ReadinessFailurePolicy onFailure{ReadinessFailurePolicy::BlockUntilReady};
+    star::core::condition::ReadinessCondition conditions{};
+    /// @brief Reaction used when the registered pass-wide wait conditions fail.
+    star::core::condition::ConditionFailureMode failureMode{
+        star::core::condition::ConditionFailureMode::RecordEmptyAndRetryNextFrame};
 };
 } // namespace star::command_order

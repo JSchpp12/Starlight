@@ -23,6 +23,7 @@ class EventBus;
 
 namespace star::core::device::manager
 {
+
 class ManagerCommandBuffer
 {
   public:
@@ -68,13 +69,15 @@ class ManagerCommandBuffer
     /// @brief Process and submit all command buffers
     /// @param frameIndexToBeDrawn
     /// @return semaphore signaling completion of submission
-    vk::Semaphore update(StarDevice &device, const common::FrameTracker &frameTracker, common::EventBus &eventBus);
+    vk::Semaphore update(StarDevice &device, const common::FrameTracker &frameTracker);
 
     /// @brief Queue frame-wide readiness conditions drained immediately before the finalization phase records.
-    void addBeforeFinalizationCPUWait(std::vector<star::ReadinessCondition> waits,
-                                      ReadinessFailurePolicy policy = ReadinessFailurePolicy::BlockUntilReady)
+    bool addBeforeFinalizationCPUWait(
+        star::core::condition::ReadinessCondition condition,
+        star::core::condition::ConditionFailureMode failureMode =
+            star::core::condition::ConditionFailureMode::RecordEmptyAndRetryNextFrame) noexcept
     {
-        m_beforeFinalizationWaits.add(std::move(waits), std::move(policy));
+        return m_beforeFinalizationWaits.insert(std::move(condition), failureMode);
     }
     const InUseQueueInfo *getInUseInfoForType(const star::Queue_Type &type);
 
@@ -87,10 +90,9 @@ class ManagerCommandBuffer
     std::unique_ptr<star::Handle> mainGraphicsBufferHandle = std::unique_ptr<star::Handle>();
     absl::flat_hash_map<star::Queue_Type, StarQueue *> m_preparedQueues;
     Semaphore *m_semaphoreManager{nullptr};
-    CPURecordingWaitContainer m_beforeFinalizationWaits;
+    RecordingReadinessGate m_beforeFinalizationWaits;
     vk::Semaphore submitCommandBuffers(StarDevice &device, const common::FrameTracker &swapChainIndex,
-                                       const uint64_t &currentFrameIndex,
-                                       std::vector<CommandBufferContainer::WaitOutcome> &outOutcomes);
+                                       const uint64_t &currentFrameIndex);
 
     void handleDynamicBufferRequests();
 

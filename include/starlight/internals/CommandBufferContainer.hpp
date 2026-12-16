@@ -5,11 +5,13 @@
 #include "StarCommandBuffer.hpp"
 #include "device/StarDevice.hpp"
 #include "device/managers/Queue.hpp"
-#include "starlight/internals/CPURecordingWaitContainer.hpp"
+#include "starlight/core/condition/GpuTimelineWait.hpp"
+#include "starlight/core/logging/LoggingFactory.hpp"
+#include "starlight/internals/PreRecordActions.hpp"
+#include "starlight/internals/RecordingReadinessGate.hpp"
 #include "starlight/setup/RenderResourceSetup.hpp"
 
 #include <absl/container/flat_hash_map.h>
-#include <boost/container/small_vector.hpp>
 #include <star_common/FrameTracker.hpp>
 #include <star_common/Handle.hpp>
 
@@ -18,6 +20,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -43,12 +46,73 @@ class CommandBufferContainer
         std::optional<std::function<void(const int &)>> beforeBufferSubmissionCallback;
         std::optional<StarCommandBuffer::SubmissionOverride> overrideBufferSubmissionCallback;
         OneTimeCommandBufferSynchronizer oneTimeWaitSemaphoreInfo;
-        /// @brief Host-side waits this pass must pass before it records.
-        CPURecordingWaitContainer cpuRecordingWaits;
+        /// @brief Conditions this pass must pass before it records.
+        RecordingReadinessGate passConditions;
+        /// @brief Parked pre-recording actions, each consulted against its own conditions at every evaluation.
+        PreRecordActions preRecordActions;
+        /// @brief True when conditions were registered since the last evaluation.
+        bool conditionsUnrun{false};
         setup::RenderResourceSetup renderResourceSetup;
 
-        [[nodiscard]] CPURecordingWaitContainer::Result runCPURecordingWaits();
+        [[nodiscard]] star::core::condition::ConditionStateReport runCPURecordingWaits();
         void recordEmpty(uint8_t frameInFlightIndex);
+
+        /// @brief Register extra conditions this pass must pass before it records.
+        void addConditions(star::core::condition::ReadinessCondition condition,
+                           star::core::condition::ConditionFailureMode failureMode =
+                               star::core::condition::ConditionFailureMode::RecordEmptyAndRetryNextFrame)
+        {
+            if (condition.empty())
+                return;
+
+            conditionsUnrun = true;
+            if (!passConditions.insert(std::move(condition), failureMode))
+                core::logging::warning("CommandBufferContainer: failed to add pass recording condition");
+        }
+
+        /// @brief Register one-time GPU wait conditions on this pass's submission; independent of the CPU readiness
+        /// gate.
+        /// @returns false when no wait was registered.
+        [[nodiscard]] bool setGPUWaitConditionsOneTime(
+            std::span<const star::core::condition::GpuTimelineWait> waits) noexcept
+        {
+            bool added = false;
+            for (const auto &wait : waits)
+            {
+                if (wait.semaphoreRecord.isInitialized())
+                {
+                    oneTimeWaitSemaphoreInfo.registerWait(wait.semaphoreRecord, wait.stages);
+                    added = true;
+                }
+            }
+            return added;
+        }
+
+        /// @brief Register a single one-time GPU wait and return a token that can undo it on rollback.
+        /// @returns empty when the wait's semaphore record is not initialized.
+        [[nodiscard]] std::optional<OneTimeCommandBufferSynchronizer::WaitRegistration> registerGPUWaitConditionOneTime(
+            const star::core::condition::GpuTimelineWait &wait)
+        {
+            if (!wait.semaphoreRecord.isInitialized())
+                return std::nullopt;
+
+            return oneTimeWaitSemaphoreInfo.registerWaitTracked(wait.semaphoreRecord, wait.stages);
+        }
+
+        /// @brief Undo a registration returned by registerGPUWaitConditionOneTime.
+        void rollbackGPUWaitConditionOneTime(const OneTimeCommandBufferSynchronizer::WaitRegistration &registration)
+        {
+            oneTimeWaitSemaphoreInfo.rollbackWait(registration);
+        }
+
+        /// @brief Park a pre-recording action together with the CPU readiness conditions it carries.
+        /// @returns false when @p conditions is empty or holds too many owners, or the action pool is full.
+        bool addPreRecordAction(core::actions::SwapMaterialAction action,
+                                star::core::condition::ReadinessCondition conditions) noexcept
+        {
+            conditionsUnrun = true;
+            return preRecordActions.add(std::move(action), std::move(conditions));
+        }
 
         /// @brief Adds a definition prepared by CommandOrderService and returns its stable id.
         setup::RenderResourceSetup::DefinitionId add(setup::RenderResourceSetup::ResourcePrepDefinition definition);
@@ -82,20 +146,11 @@ class CommandBufferContainer
     void prepRender(core::device::manager::Semaphore &semaphoreManager);
 
     void cleanup(core::device::StarDevice &device);
-    /// @brief The result of a pass's CPU recording waits.
-    struct WaitOutcome
-    {
-        Handle pass;
-        std::vector<Handle> failedResources;
-        std::vector<Handle> pendingResources;
-        ReadinessFailurePolicy policy{ReadinessFailurePolicy::BlockUntilReady};
-    };
 
     vk::Semaphore submitGroupWhenReady(core::device::StarDevice &device, const star::Command_Buffer_Order &order,
                                        const common::FrameTracker &frameTracker, const uint64_t &currentFrameIndex,
                                        absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues,
-                                       std::vector<vk::Semaphore> *waitSemaphores = nullptr,
-                                       std::vector<WaitOutcome> *outOutcomes = nullptr);
+                                       std::vector<vk::Semaphore> *waitSemaphores = nullptr);
 
     star::Handle add(std::shared_ptr<CompleteRequest> newRequest, const bool &willBeSubmittedEachFrame,
                      const star::Queue_Type &type, const star::Command_Buffer_Order &order,

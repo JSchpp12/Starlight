@@ -8,6 +8,7 @@
 
 #include <vulkan/vulkan.hpp>
 
+#include <optional>
 #include <span>
 
 namespace star::core::device::manager
@@ -26,8 +27,22 @@ class OneTimeCommandBufferSynchronizer
     /// @brief Resolve every registered record into the persistent output buffer. Called by ManagerCommandBuffer.
     void prepRender(core::device::manager::Semaphore &semaphoreManager);
 
+    /// @brief Token describing one registration so a later failure can undo it exactly.
+    struct WaitRegistration
+    {
+        Handle record;
+        /// @brief Stages present before this registration; empty when the record was newly inserted.
+        std::optional<vk::PipelineStageFlags> previousStages;
+    };
+
     /// @brief Register (or merge into) the wait for a semaphore record. Duplicate registrations OR their stages.
-    void registerWait(const Handle &semaphoreRecord, vk::PipelineStageFlags stages);
+    WaitRegistration registerWait(const Handle &semaphoreRecord, vk::PipelineStageFlags stages);
+
+    /// @brief Register a wait and return a token that restores the previous state on rollback.
+    [[nodiscard]] WaitRegistration registerWaitTracked(const Handle &semaphoreRecord, vk::PipelineStageFlags stages);
+
+    /// @brief Undo a registration returned by registerWaitTracked, restoring prior stages or removing the entry.
+    void rollbackWait(const WaitRegistration &registration);
 
     /// @brief Append an already-built wait to the internal scratch, taking ownership of it.
     void manual_add_data(StarCommandBuffer::Data data);

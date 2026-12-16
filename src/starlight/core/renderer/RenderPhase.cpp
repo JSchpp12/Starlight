@@ -3,7 +3,8 @@
 
 #include "starlight/command/command_order/GetPassInfo.hpp"
 #include "starlight/core/graphics/GPUWorkSyncInfo.hpp"
-#include "starlight/core/transfer/RegisterTransferWait.hpp"
+#include "starlight/core/helper/render_phase/RenderPhaseHelpers.hpp"
+#include "starlight/core/logging/LoggingFactory.hpp"
 
 #include <star_common/Handle.hpp>
 
@@ -121,10 +122,6 @@ void RenderPhase::updateDependentData(core::device::DeviceContext &context)
         return;
 
     auto result = m_frameData->frameUpdate(context);
-    for (const auto &w : result.waits)
-    {
-        core::transfer::RegisterTransferWait(context, m_commandBuffer, w.transferTargetResource, w.record, w.waitStage);
-        m_renderingContext.addBufferToRenderingContext(context, w.transferTargetResource);
-    }
+    core::RegisterPendingTransferWaits(context, m_commandBuffer, result.waits, m_renderingContext, "RenderPhase");
 }
 } // namespace star::core::renderer

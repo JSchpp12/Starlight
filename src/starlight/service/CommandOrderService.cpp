@@ -2,9 +2,10 @@
 
 #include "core/device/managers/GraphicsContainer.hpp"
 #include "core/device/managers/ManagerCommandBuffer.hpp"
-#include "internals/CPURecordingWaitContainer.hpp"
 #include "starlight/command/frames/GetFrameTracker.hpp"
 #include "starlight/core/Exceptions.hpp"
+#include "starlight/core/condition/ReadinessCondition.hpp"
+#include "starlight/core/helper/readiness_condition/ReadinessConditionHelpers.hpp"
 #include "starlight/core/logging/LoggingFactory.hpp"
 
 #include <star_common/HandleTypeRegistry.hpp>
@@ -249,16 +250,7 @@ void CommandOrderService::onForceCPURecordingWait(star::command_order::ForceCPUR
         core::logging::warning("ForceCPURecordingWait: pass is not registered; ignoring");
         return;
     }
-    using Wait = star::CPURecordingWaitContainer::CPURecordingWait;
-    using ImageReadiness = star::CPURecordingWaitContainer::ImageReadiness;
-    using BufferReadiness = star::CPURecordingWaitContainer::BufferReadiness;
-    using RenderResourceBufferReadiness = star::CPURecordingWaitContainer::RenderResourceBufferReadiness;
-    using ShaderReadiness = star::CPURecordingWaitContainer::ShaderReadiness;
-    using PipelineReadiness = star::CPURecordingWaitContainer::PipelineReadiness;
-
-    std::vector<Wait> waits;
-    waits.reserve(cmd.resources.size());
-
+    star::core::condition::ReadinessCondition waits;
     const uint16_t legacyBufferType =
         common::HandleTypeRegistry::instance().getTypeGuaranteedExist(common::special_types::BufferTypeName);
 
@@ -269,15 +261,15 @@ void CommandOrderService::onForceCPURecordingWait(star::command_order::ForceCPUR
 
         if (resource.getType() == m_graphicsManagers->imageManager.getHandleType())
         {
-            waits.push_back(Wait{resource, ImageReadiness{&m_graphicsManagers->imageManager}});
+            waits.add(resource, star::core::condition::ImageReadiness{&m_graphicsManagers->imageManager});
         }
         else if (resource.getType() == m_graphicsManagers->bufferManager.getHandleType())
         {
-            waits.push_back(Wait{resource, BufferReadiness{&m_graphicsManagers->bufferManager}});
+            waits.add(resource, star::core::condition::BufferReadiness{&m_graphicsManagers->bufferManager});
         }
         else if (resource.getType() == m_graphicsManagers->shaderManager->getHandleType())
         {
-            waits.push_back(Wait{resource, ShaderReadiness{m_graphicsManagers->shaderManager.get()}});
+            waits.add(resource, star::core::condition::ShaderReadiness{m_graphicsManagers->shaderManager.get()});
         }
         else if (resource.getType() == m_graphicsManagers->pipelineManager->getHandleType())
         {
@@ -288,11 +280,12 @@ void CommandOrderService::onForceCPURecordingWait(star::command_order::ForceCPUR
                 continue;
             }
 
-            waits.push_back(Wait{resource, PipelineReadiness{m_graphicsManagers->pipelineManager.get(), m_context}});
+            waits.add(resource,
+                      star::core::condition::PipelineReadiness{m_graphicsManagers->pipelineManager.get(), m_context});
         }
         else if (resource.getType() == legacyBufferType && m_deviceID.isInitialized())
         {
-            waits.push_back(Wait{resource, RenderResourceBufferReadiness{m_deviceID}});
+            waits.add(resource, star::core::condition::RenderResourceBufferReadiness{m_deviceID});
         }
         else
         {
@@ -300,26 +293,22 @@ void CommandOrderService::onForceCPURecordingWait(star::command_order::ForceCPUR
         }
     }
 
+    // Typed conditions go after the inferred handles so their explicit kind wins the last-wins dedup.
+    star::core::AddReadinessConditions(waits, cmd.conditions);
+
     if (toFinalization)
     {
-        // Typed conditions go after the inferred handles so their explicit kind/policy wins the last-wins dedup.
-        for (auto &condition : cmd.conditions)
-            waits.push_back(std::move(condition));
-
-        if (!waits.empty())
-            m_commandBufferManager->addBeforeFinalizationCPUWait(std::move(waits), cmd.onFailure);
+        if (!waits.empty() && !m_commandBufferManager->addBeforeFinalizationCPUWait(std::move(waits), cmd.failureMode))
+        {
+            core::logging::warning("CommandOrderService: failed to add frame-wide CPU wait conditions");
+        }
 
         return;
     }
 
     auto &request = m_commandBufferManager->get(cmd.pass);
-
     if (!waits.empty())
-        request.cpuRecordingWaits.add(std::move(waits), ReadinessFailurePolicy::BlockUntilReady);
-
-    // Typed conditions are added after the inferred handles so their explicit kind/policy wins the last-wins dedup.
-    if (!cmd.conditions.empty())
-        request.cpuRecordingWaits.add(std::move(cmd.conditions), cmd.onFailure);
+        request.addConditions(std::move(waits), cmd.failureMode);
 }
 
 void CommandOrderService::initListeners(core::CommandBus &cmdBus)

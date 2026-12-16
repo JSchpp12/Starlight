@@ -9,8 +9,9 @@
 #include "core/device/managers/GraphicsContainer.hpp"
 #include "core/device/managers/Image.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
+#include "core/logging/LoggingFactory.hpp"
 #include "starlight/command/transfer/SubmitTextureTransfer.hpp"
-#include "starlight/core/transfer/RegisterTransferWait.hpp"
+#include "starlight/core/condition/RegisterTransferWait.hpp"
 
 #include <star_common/HandleTypeRegistry.hpp>
 
@@ -127,8 +128,11 @@ void star::TextureMaterial::registerTextureTransferWait(core::device::DeviceCont
     if (!textureHandle.isInitialized() || !transferSemaphoreRecord.isInitialized())
         return;
 
-    star::core::transfer::RegisterTransferWait(context, commandBuffer, textureHandle, transferSemaphoreRecord,
-                                               waitStages);
+    if (!star::core::condition::RegisterTransferWait(context, commandBuffer, textureHandle, transferSemaphoreRecord,
+                                                     waitStages))
+    {
+        core::logging::warning("TextureMaterial: failed to register transfer wait for texture ", textureHandle.getID());
+    }
 }
 
 std::unique_ptr<star::StarShaderInfo> star::TextureMaterial::buildShaderInfo(core::device::DeviceContext &context,

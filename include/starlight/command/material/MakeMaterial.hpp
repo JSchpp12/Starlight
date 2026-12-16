@@ -1,6 +1,6 @@
 #pragma once
 
-#include <starlight/core/transfer/ReadinessCondition.hpp>
+#include <starlight/core/condition/ReadinessCondition.hpp>
 #include <starlight/setup/RenderResourceSetup.hpp>
 #include <starlight/virtual/StarMaterial.hpp>
 
@@ -23,8 +23,6 @@ inline constexpr const char *GetTypeName()
 } // namespace make_material
 
 /// @brief Create a material at prepRender and apply its waits/prep directly to the owning pass.
-/// @details The service inserts the waits into the command buffer's one-time wait list, prepares the prep into
-/// a definition owned by that pass's CompleteRequest, and submits only the material to the manager.
 struct MakeMaterial : public star::common::IServiceCommandWithReply<Handle>
 {
     static inline constexpr std::string_view GetUniqueTypeName()
@@ -34,7 +32,7 @@ struct MakeMaterial : public star::common::IServiceCommandWithReply<Handle>
 
     MakeMaterial(std::unique_ptr<StarMaterial> material, std::vector<setup::TransferWait> waits,
                  setup::RenderResourceSetup::PrepRequest prep, Handle commandBuffer,
-                 std::vector<ReadinessCondition> conditions = {})
+                 star::core::condition::ReadinessCondition conditions = {})
         : material(std::move(material)), waits(std::move(waits)), prep(std::move(prep)),
           commandBuffer(std::move(commandBuffer)), conditions(std::move(conditions))
     {
@@ -46,6 +44,6 @@ struct MakeMaterial : public star::common::IServiceCommandWithReply<Handle>
     /// @brief Command buffer of the pass that records this material.
     Handle commandBuffer;
     /// @brief Readiness conditions the service must satisfy before committing the material resource.
-    std::vector<ReadinessCondition> conditions;
+    star::core::condition::ReadinessCondition conditions;
 };
 } // namespace star::command::material
