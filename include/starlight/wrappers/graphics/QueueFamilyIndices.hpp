@@ -24,34 +24,34 @@ class QueueFamilyIndices
 
     uint32_t getNumQueuesForIndex(const uint32_t &index)
     {
-        return this->familyIndexQueueCount[index];
+        return this->m_familyIndexQueueCount[index];
     }
 
     vk::QueueFlags getSupportForIndex(const uint32_t &index)
     {
-        return this->familyIndexQueueSupport[index];
+        return this->m_familyIndexQueueSupport[index];
     }
 
     const std::set<uint32_t> &getUniques() const
     {
-        return this->allIndicies;
+        return this->m_allIndicies;
     }
 
     bool getSupportsPresentForIndex(const uint32_t &index)
     {
-        return this->presentFamilies.find(index) != this->presentFamilies.end();
+        return this->m_presentFamilies.find(index) != this->m_presentFamilies.end();
     }
 
     std::vector<StarQueueFamily> getQueueFamilies(); 
 
   private:
-    std::set<uint32_t> allIndicies = std::set<uint32_t>();
-    std::unordered_map<uint32_t, vk::QueueFlags> familyIndexQueueSupport =
+    std::set<uint32_t> m_allIndicies = std::set<uint32_t>();
+    std::unordered_map<uint32_t, vk::QueueFlags> m_familyIndexQueueSupport =
         std::unordered_map<uint32_t, vk::QueueFlags>();
-    std::unordered_map<uint32_t, uint32_t> familyIndexQueueCount = std::unordered_map<uint32_t, uint32_t>();
-    std::set<uint32_t> graphicsFamilies = std::set<uint32_t>();
-    std::set<uint32_t> presentFamilies = std::set<uint32_t>();
-    std::set<uint32_t> transferFamilies = std::set<uint32_t>();
-    std::set<uint32_t> computeFamilies = std::set<uint32_t>();
+    std::unordered_map<uint32_t, uint32_t> m_familyIndexQueueCount = std::unordered_map<uint32_t, uint32_t>();
+    std::set<uint32_t> m_graphicsFamilies = std::set<uint32_t>();
+    std::set<uint32_t> m_presentFamilies = std::set<uint32_t>();
+    std::set<uint32_t> m_transferFamilies = std::set<uint32_t>();
+    std::set<uint32_t> m_computeFamilies = std::set<uint32_t>();
 };
 } // namespace star

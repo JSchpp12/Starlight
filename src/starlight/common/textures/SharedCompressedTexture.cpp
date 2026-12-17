@@ -83,18 +83,18 @@ static ktx_transcode_fmt_e GetResultTargetCompressedFormat(const vk::PhysicalDev
 }
 
 star::SharedCompressedTexture::SharedCompressedTexture(std::string pathToFile)
-    : m_pathToFile(std::move(pathToFile)), selectedTranscodeTargetFormat(KTX_TTF_RGBA32)
+    : m_pathToFile(std::move(pathToFile)), m_selectedTranscodeTargetFormat(KTX_TTF_RGBA32)
 {
 }
 
 star::SharedCompressedTexture::SharedCompressedTexture(std::string pathToFile, ktx_transcode_fmt_e resultFormat)
-    : m_pathToFile(std::move(pathToFile)), selectedTranscodeTargetFormat(resultFormat)
+    : m_pathToFile(std::move(pathToFile)), m_selectedTranscodeTargetFormat(resultFormat)
 {
 }
 
 star::SharedCompressedTexture::SharedCompressedTexture(std::string pathToFile, const vk::PhysicalDevice &physicalDevice)
     : m_pathToFile(std::move(pathToFile)),
-      selectedTranscodeTargetFormat(GetResultTargetCompressedFormat(physicalDevice))
+      m_selectedTranscodeTargetFormat(GetResultTargetCompressedFormat(physicalDevice))
 {
     if (!VerifyFiles(m_pathToFile))
     {
@@ -125,7 +125,7 @@ void star::SharedCompressedTexture::giveMeTranscodedImage(ktxTexture2 *&texture)
     if (m_compTexture == nullptr)
         loadKTX();
 
-    if (!hasBeenTranscoded)
+    if (!m_hasBeenTranscoded)
         transcode();
 
     texture = m_compTexture;
@@ -148,13 +148,13 @@ void star::SharedCompressedTexture::loadKTX()
 void star::SharedCompressedTexture::transcode()
 {
     assert(m_compTexture != nullptr && "Invalid k texture. Might have failed transcode.");
-    assert(this->selectedTranscodeTargetFormat && "Format has not been selected");
+    assert(this->m_selectedTranscodeTargetFormat && "Format has not been selected");
 
     KTX_error_code result;
 
     if (ktxTexture2_NeedsTranscoding(m_compTexture))
     {
-        result = ktxTexture2_TranscodeBasis(m_compTexture, this->selectedTranscodeTargetFormat, 0);
+        result = ktxTexture2_TranscodeBasis(m_compTexture, this->m_selectedTranscodeTargetFormat, 0);
         if (result != KTX_SUCCESS)
         {
             const std::string msg = "KTX could not transcode the requested image file: " + m_pathToFile;
@@ -162,7 +162,7 @@ void star::SharedCompressedTexture::transcode()
         }
     }
 
-    this->hasBeenTranscoded = true;
+    this->m_hasBeenTranscoded = true;
 }
 
 star::SharedCompressedTexture::Builder &star::SharedCompressedTexture::Builder::setPath(std::string path)

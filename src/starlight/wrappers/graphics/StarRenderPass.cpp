@@ -1,5 +1,5 @@
 #include "StarRenderPass.hpp"
 
 star::StarRenderPass::~StarRenderPass() {
-	device.getVulkanDevice().destroyRenderPass(renderPass); 
+	m_device.getVulkanDevice().destroyRenderPass(m_renderPass); 
 }

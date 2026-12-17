@@ -44,11 +44,6 @@ std::unique_ptr<RenderPhase> HeadlessRenderPhaseProvider::build(core::device::De
 
 void HeadlessRenderPhaseProvider::prepareHeadlessPhase(HeadlessRenderPhase *phase, core::device::DeviceContext &context)
 {
-    phase->m_imgMgr = &context.getGraphicsManagers().imageManager;
-
-    phase->m_prepScheme.resize(context.frameTracker().getSetup().getNumFramesInFlight(), pre_pass::DoNothing{});
-    phase->m_postScheme.resize(context.frameTracker().getSetup().getNumFramesInFlight(), post_pass::DoNothing{});
-
     phase->m_timelineSemaphores = CreateSemaphores(context.getEventBus(), context.frameTracker());
 }
 } // namespace star::core::renderer

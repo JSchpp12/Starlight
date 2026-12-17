@@ -14,7 +14,7 @@ public:
 	void setHandle(const Handle& resource); 
 
 protected:
-	std::unique_ptr<Handle> handle = nullptr;
+	std::unique_ptr<Handle> m_handle = nullptr;
 
 };
 }

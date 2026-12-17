@@ -20,16 +20,6 @@
 #include <algorithm>
 #include <memory>
 
-std::unique_ptr<star::StarDescriptorSetLayout> star::StarObject::instanceDescriptorLayout =
-    std::unique_ptr<star::StarDescriptorSetLayout>();
-vk::PipelineLayout star::StarObject::extrusionPipelineLayout = vk::PipelineLayout{};
-std::unique_ptr<star::Handle> star::StarObject::tri_normalExtrusionPipeline = std::unique_ptr<star::Handle>();
-std::unique_ptr<star::Handle> star::StarObject::triAdj_normalExtrusionPipeline = std::unique_ptr<star::Handle>();
-std::unique_ptr<star::StarDescriptorSetLayout> star::StarObject::boundDescriptorLayout =
-    std::unique_ptr<star::StarDescriptorSetLayout>();
-vk::PipelineLayout star::StarObject::boundPipelineLayout = vk::PipelineLayout{};
-std::unique_ptr<star::Handle> star::StarObject::boundBoxPipeline = std::unique_ptr<star::Handle>();
-
 void star::StarObject::initSharedResources(core::device::DeviceContext &device, vk::Extent2D swapChainExtent,
                                            int numSwapChainImages, StarDescriptorSetLayout &globalDescriptors,
                                            core::renderer::RenderingTargetInfo renderingInfo)
@@ -247,7 +237,7 @@ void star::StarObject::onDescriptorPoolReady(star::core::device::DeviceContext &
 {
     m_globalSetCount = globalSetCount;
 
-    this->pipeline = buildPipeline(context, context.getEngineResolution(), pipelineLayout, renderingInfo);
+    this->m_pipeline = buildPipeline(context, context.getEngineResolution(), pipelineLayout, renderingInfo);
 
     prepMaterials(context, fullEngineBuilder, commandBuffer);
 
@@ -258,9 +248,8 @@ void star::StarObject::onDescriptorPoolReady(core::device::DeviceContext &contex
                                              star::StarShaderInfo::Builder fullEngineBuilder, Handle sharedPipeline,
                                              uint32_t globalSetCount, star::Handle commandBuffer)
 {
+    (void)sharedPipeline;
     m_globalSetCount = globalSetCount;
-
-    this->sharedPipeline = sharedPipeline;
 
     prepMaterials(context, fullEngineBuilder, commandBuffer);
 
@@ -271,7 +260,7 @@ void star::StarObject::prepStarObject(core::device::DeviceContext &context)
 {
     createInstanceBuffers(context);
 
-    this->meshes = loadMeshes(context);
+    this->m_meshes = loadMeshes(context);
     m_deviceID = context.getDeviceID();
 
     const uint32_t graphicsFamilyIndex =
@@ -285,10 +274,10 @@ void star::StarObject::prepStarObject(core::device::DeviceContext &context)
 
         calculateBoundingBox(bbVerts, bbInds);
 
-        this->boundingBoxVertBuffer = ManagerRenderResource::addRequest(
+        ManagerRenderResource::addRequest(
             m_deviceID, std::make_unique<TransferRequest::VertInfo<>>(graphicsFamilyIndex, std::move(bbVerts)));
 
-        this->boundingBoxIndexBuffer = ManagerRenderResource::addRequest(
+        ManagerRenderResource::addRequest(
             m_deviceID, std::make_unique<TransferRequest::IndicesInfo>(graphicsFamilyIndex, std::move(bbInds)));
     }
 
@@ -298,7 +287,7 @@ void star::StarObject::prepStarObject(core::device::DeviceContext &context)
 star::core::renderer::RenderingContext star::StarObject::buildRenderingContext(
     star::core::device::DeviceContext &context)
 {
-    return core::renderer::RenderingContext{.pipeline = &context.getPipelineManager().get(pipeline)->builtPipeline};
+    return core::renderer::RenderingContext{.pipeline = &context.getPipelineManager().get(m_pipeline)->builtPipeline};
 }
 
 star::StarObject::StarObject(std::vector<std::unique_ptr<IMaterialProvider>> materialProviders)
@@ -329,9 +318,9 @@ void star::StarObject::recordRenderPassCommands(vk::CommandBuffer commandBuffer,
     if (!isKnownToBeReadyForRecordRender(swapChainIndexNum))
         return;
 
-    assert(renderingContext.pipeline != nullptr && "Pipeline needs to be included in creating the rendering context");
+    assert(m_renderingContext.pipeline != nullptr && "Pipeline needs to be included in creating the rendering context");
 
-    renderingContext.pipeline->bind(commandBuffer);
+    m_renderingContext.pipeline->bind(commandBuffer);
 
     // Bind the per-object instance-UBO set once for all of this object's meshes.
     // The render phase binds the global set (camera/lights) once per frame before
@@ -348,7 +337,7 @@ void star::StarObject::recordRenderPassCommands(vk::CommandBuffer commandBuffer,
         }
     }
 
-    for (auto &rmesh : this->meshes)
+    for (auto &rmesh : this->m_meshes)
     {
         uint32_t instanceCount;
         star::common::casts::SafeCast<size_t, uint32_t>(m_instanceInfo.getSize(), instanceCount);
@@ -375,12 +364,12 @@ void star::StarObject::frameUpdate(core::device::DeviceContext &context, uint8_t
     if (targetCommandBuffer.isInitialized())
         m_setup = &context.getManagerCommandBuffer().m_manager.get(targetCommandBuffer).renderResourceSetup;
 
-    if (!isReady && isRenderReady(context))
-        isReady = true;
+    if (!m_isReady && isRenderReady(context))
+        m_isReady = true;
 
-    if (isReady)
+    if (m_isReady)
     {
-        renderingContext = buildRenderingContext(context);
+        m_renderingContext = buildRenderingContext(context);
 
         updateDependentData(context, frameInFlightIndex, targetCommandBuffer, transferReuqestSyncInfo);
     }
@@ -419,9 +408,9 @@ std::vector<std::shared_ptr<star::StarDescriptorSetLayout>> star::StarObject::ge
 
 void star::StarObject::prepareMeshes(star::core::device::DeviceContext &device)
 {
-    assert(this->meshes.size() > 0 && "Meshes need to be provided");
+    assert(this->m_meshes.size() > 0 && "Meshes need to be provided");
 
-    for (auto &mesh : this->meshes)
+    for (auto &mesh : this->m_meshes)
     {
         mesh.prepRender(device);
     }
@@ -495,7 +484,7 @@ void star::StarObject::prepMaterials(star::core::device::DeviceContext &context,
 
 void star::StarObject::registerMeshTransferWaits(star::core::device::DeviceContext &context, star::Handle commandBuffer)
 {
-    for (auto &mesh : this->meshes)
+    for (auto &mesh : this->m_meshes)
         mesh.registerTransferWaits(context, commandBuffer);
 }
 
@@ -510,11 +499,11 @@ void star::StarObject::createInstanceBuffers(star::core::device::DeviceContext &
 
 void star::StarObject::createBoundingBox(std::vector<Vertex> &verts, std::vector<uint32_t> &inds)
 {
-    std::array<glm::vec3, 2> bbBounds = this->meshes.front().getBoundingBoxCoords();
+    std::array<glm::vec3, 2> bbBounds = this->m_meshes.front().getBoundingBoxCoords();
 
-    for (size_t i = 1; i < this->meshes.size(); i++)
+    for (size_t i = 1; i < this->m_meshes.size(); i++)
     {
-        std::array<glm::vec3, 2> curbbBounds = this->meshes.at(i).getBoundingBoxCoords();
+        std::array<glm::vec3, 2> curbbBounds = this->m_meshes.at(i).getBoundingBoxCoords();
 
         if (curbbBounds[0].x < bbBounds[0].x)
             bbBounds[0].x = curbbBounds[0].x;
@@ -575,10 +564,9 @@ void star::StarObject::recordDrawCommandBoundingBox(vk::CommandBuffer commandBuf
 
 void star::StarObject::calculateBoundingBox(std::vector<Vertex> &verts, std::vector<uint32_t> &inds)
 {
-    assert(this->meshes.size() > 0 && "This function must be called after meshes are loaded");
+    assert(this->m_meshes.size() > 0 && "This function must be called after meshes are loaded");
 
     this->createBoundingBox(verts, inds);
-    this->boundingBoxIndsCount = inds.size();
 }
 
 std::vector<std::pair<vk::DescriptorType, const uint32_t>> star::StarObject::getDescriptorRequests(
@@ -620,10 +608,10 @@ std::vector<std::pair<vk::DescriptorType, const uint32_t>> star::StarObject::get
 
 bool star::StarObject::isRenderReady(core::device::DeviceContext &context)
 {
-    assert(this->meshes.size() > 0 &&
+    assert(this->m_meshes.size() > 0 &&
            "Meshes have not yet been prepared. Need to have been created in the constructors");
 
-    if (!context.getPipelineManager().get(this->pipeline)->isReady())
+    if (!context.getPipelineManager().get(this->m_pipeline)->isReady())
     {
         return false;
     }
@@ -634,9 +622,9 @@ bool star::StarObject::isRenderReady(core::device::DeviceContext &context)
     {
         return false;
     }
-    for (size_t i{0}; i < meshes.size(); i++)
+    for (size_t i{0}; i < m_meshes.size(); i++)
     {
-        if (!meshes[i].isKnownToBeReady(context.frameTracker().getCurrent().getFrameInFlightIndex()))
+        if (!m_meshes[i].isKnownToBeReady(context.frameTracker().getCurrent().getFrameInFlightIndex()))
         {
             return false;
         }
@@ -665,25 +653,25 @@ void star::StarObject::updateInstanceData(core::device::DeviceContext &context, 
 
     if (updateInstanceNormal)
     {
-        renderingContext.addBufferToRenderingContext(
+        m_renderingContext.addBufferToRenderingContext(
             context, m_instanceInfo.getControllerNormal().getHandle(frameInFlightIndex));
     }
 
     if (updateInstanceModel)
     {
-        renderingContext.addBufferToRenderingContext(context,
+        m_renderingContext.addBufferToRenderingContext(context,
                                                      m_instanceInfo.getControllerModel().getHandle(frameInFlightIndex));
     }
 }
 
 bool star::StarObject::isKnownToBeReadyForRecordRender(uint8_t frameInFlightIndex)
 {
-    if (!isReady)
+    if (!m_isReady)
     {
         return false;
     }
 
-    for (auto &rmesh : this->meshes)
+    for (auto &rmesh : this->m_meshes)
     {
         if (!rmesh.isKnownToBeReady(frameInFlightIndex))
         {
@@ -713,7 +701,7 @@ void star::StarObject::recordDependentDataPipelineBarriers(vk::CommandBuffer com
                 .setDstAccessMask(vk::AccessFlagBits2::eUniformRead | vk::AccessFlagBits2::eShaderRead)
                 .setSrcQueueFamilyIndex(vk::QueueFamilyIgnored)
                 .setDstQueueFamilyIndex(vk::QueueFamilyIgnored)
-                .setBuffer(renderingContext.bufferTransferRecords.get(
+                .setBuffer(m_renderingContext.bufferTransferRecords.get(
                     m_instanceInfo.getControllerModel().getHandle(frameInFlightIndex)))
                 .setSize(vk::WholeSize));
     }
@@ -729,7 +717,7 @@ void star::StarObject::recordDependentDataPipelineBarriers(vk::CommandBuffer com
                 .setDstAccessMask(vk::AccessFlagBits2::eUniformRead | vk::AccessFlagBits2::eShaderRead)
                 .setSrcQueueFamilyIndex(vk::QueueFamilyIgnored)
                 .setDstQueueFamilyIndex(vk::QueueFamilyIgnored)
-                .setBuffer(renderingContext.bufferTransferRecords.get(
+                .setBuffer(m_renderingContext.bufferTransferRecords.get(
                     m_instanceInfo.getControllerNormal().getHandle(frameInFlightIndex)))
                 .setSize(vk::WholeSize));
     }

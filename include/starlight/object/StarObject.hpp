@@ -127,7 +127,7 @@ class StarObject
 #pragma region getters
     const Handle &getPipline() const
     {
-        return this->pipeline;
+        return this->m_pipeline;
     }
     const Handle &getVertexShaderHandle() const
     {
@@ -216,11 +216,9 @@ class StarObject
     std::vector<Handle> m_materialHandles;
     /// @brief Deferred material recipes. Consumed at prepRender to produce m_materialHandles.
     std::vector<std::unique_ptr<IMaterialProvider>> m_materialProviders;
-    Handle pipeline, sharedPipeline;
+    Handle m_pipeline;
     Handle m_vertexShaderHandle, m_fragmentShaderHandle;
-    core::renderer::RenderingContext renderingContext;
-    std::unique_ptr<StarPipeline> normalExtrusionPipeline;
-    std::unique_ptr<StarDescriptorSetLayout> setLayout;
+    core::renderer::RenderingContext m_renderingContext;
     InstanceInfo m_instanceInfo;
 
     /// Descriptor sets owned by this object rather than duplicated into every
@@ -231,8 +229,8 @@ class StarObject
     uint32_t m_globalSetCount = 0;
     uint32_t m_materialSetStartIndex = 0;
 
-    std::vector<StarMesh> meshes;
-    bool isReady = false;
+    std::vector<StarMesh> m_meshes;
+    bool m_isReady = false;
 
     /// @brief The owning pass's setup, used only to gate this object's draw.
     star::setup::RenderResourceSetup *m_setup = nullptr;
@@ -251,21 +249,7 @@ class StarObject
                                      const star::core::graphics::SemaphoreSyncPoint &transferReuqestSyncInfo);
 
   private:
-    static std::unique_ptr<StarDescriptorSetLayout> instanceDescriptorLayout;
-    static vk::PipelineLayout extrusionPipelineLayout;
-    static std::unique_ptr<Handle> tri_normalExtrusionPipeline, triAdj_normalExtrusionPipeline;
-    static std::unique_ptr<StarDescriptorSetLayout> boundDescriptorLayout;
-    static vk::PipelineLayout boundPipelineLayout;
-    static std::unique_ptr<Handle> boundBoxPipeline;
-
     Handle m_deviceID;
-    std::unique_ptr<std::vector<std::reference_wrapper<StarDescriptorSetLayout>>> groupLayout;
-    std::unique_ptr<std::vector<std::vector<vk::DescriptorSet>>> globalSets;
-
-    Handle boundingBoxVertBuffer, boundingBoxIndexBuffer;
-    std::vector<std::vector<vk::DescriptorSet>> boundingDescriptors;
-    Handle vertBuffer, indBuffer;
-    uint32_t boundingBoxIndsCount = 0;
 
     void prepStarObject(core::device::DeviceContext &context);
 

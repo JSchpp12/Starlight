@@ -9,11 +9,11 @@ namespace star
 class StarRenderPass
 {
   public:
-    StarRenderPass(core::device::StarDevice &device) : device(device) {};
+    StarRenderPass(core::device::StarDevice &device) : m_device(device) {};
     virtual ~StarRenderPass();
 
   protected:
-    core::device::StarDevice &device;
-    vk::RenderPass renderPass;
+    core::device::StarDevice &m_device;
+    vk::RenderPass m_renderPass;
 };
 } // namespace star

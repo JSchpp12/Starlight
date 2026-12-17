@@ -11,15 +11,15 @@ namespace star
 {
 void StarBuffers::Buffer::map(void **mapped) const
 {
-    assert(this->resources && this->resources->buffer && this->resources->memory &&
+    assert(this->m_resources && this->m_resources->buffer && this->m_resources->memory &&
            "Called map on buffer before creation");
 
-    vmaMapMemory(this->resources->allocator, this->resources->memory, mapped);
+    vmaMapMemory(this->m_resources->allocator, this->m_resources->memory, mapped);
 }
 
 void StarBuffers::Buffer::unmap() const
 {
-    vmaUnmapMemory(this->resources->allocator, this->resources->memory);
+    vmaUnmapMemory(this->m_resources->allocator, this->m_resources->memory);
 }
 
 void StarBuffers::Buffer::writeToBuffer(void *data, void *mapped, const vk::DeviceSize &size,
@@ -29,7 +29,7 @@ void StarBuffers::Buffer::writeToBuffer(void *data, void *mapped, const vk::Devi
 
     if (size == vk::WholeSize)
     {
-        memcpy(mapped, data, this->size);
+        memcpy(mapped, data, this->m_size);
     }
     else
     {
@@ -41,24 +41,24 @@ void StarBuffers::Buffer::writeToBuffer(void *data, void *mapped, const vk::Devi
 
 vk::Result StarBuffers::Buffer::invalidate(const vk::DeviceSize &size, const vk::DeviceSize &offset) const
 {
-    auto result = vmaInvalidateAllocation(this->resources->allocator, this->resources->memory, offset, size);
+    auto result = vmaInvalidateAllocation(this->m_resources->allocator, this->m_resources->memory, offset, size);
     return vk::Result(result);
 }
 
 vk::Result StarBuffers::Buffer::flush(const vk::DeviceSize &size, const vk::DeviceSize &offset) const
 {
-    auto result = vmaFlushAllocation(this->resources->allocator, this->resources->memory, offset, size);
+    auto result = vmaFlushAllocation(this->m_resources->allocator, this->m_resources->memory, offset, size);
     return vk::Result(result);
 }
 
 vk::DescriptorBufferInfo StarBuffers::Buffer::descriptorInfo(const vk::DeviceSize &size, const vk::DeviceSize &offset)
 {
-    return vk::DescriptorBufferInfo{this->resources->buffer, offset, size};
+    return vk::DescriptorBufferInfo{this->m_resources->buffer, offset, size};
 }
 
 void StarBuffers::Buffer::writeToIndex(void *data, void *mapped, const size_t &index)
 {
-    writeToBuffer(data, mapped, this->instanceSize, index * m_alignmentSize);
+    writeToBuffer(data, mapped, this->m_instanceSize, index * m_alignmentSize);
 }
 
 vk::Result StarBuffers::Buffer::flushIndex(const size_t &index)
@@ -75,18 +75,19 @@ StarBuffers::Buffer::Buffer(std::shared_ptr<Resources> resources, const uint32_t
                             const vk::DeviceSize &instanceSize, const vk::DeviceSize &alignmentSize,
                             const vk::DeviceSize &offset, const vk::DeviceSize &size,
                             const vk::BufferUsageFlags &usageFlags)
-    : resources(std::move(resources)), size(size), offset(offset), instanceSize(instanceSize),
-      instanceCount(instanceCount), m_alignmentSize(alignmentSize), usageFlags(usageFlags)
+    : m_resources(std::move(resources)), m_size(size), m_instanceSize(instanceSize),
+      m_instanceCount(instanceCount), m_alignmentSize(alignmentSize), m_usageFlags(usageFlags)
 {
+    (void)offset;
 }
 
 void StarBuffers::Buffer::cleanupRender(vk::Device &device)
 {
     (void)device;
 
-    if (resources)
+    if (m_resources)
     {
-        resources->cleanupRender();
+        m_resources->cleanupRender();
     }
 }
 } // namespace star

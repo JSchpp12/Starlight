@@ -166,7 +166,7 @@ class CommandBufferContainer
 
     size_t size()
     {
-        return this->allBuffers.size();
+        return this->m_allBuffers.size();
     }
 
   private:
@@ -236,16 +236,16 @@ class CommandBufferContainer
             }
         }
     };
-    std::vector<std::shared_ptr<CompleteRequest>> allBuffers = std::vector<std::shared_ptr<CompleteRequest>>();
-    std::unordered_map<star::Command_Buffer_Order, std::vector<Handle>> bufferGroupsWithSubOrders =
+    std::vector<std::shared_ptr<CompleteRequest>> m_allBuffers = std::vector<std::shared_ptr<CompleteRequest>>();
+    std::unordered_map<star::Command_Buffer_Order, std::vector<Handle>> m_bufferGroupsWithSubOrders =
         std::unordered_map<star::Command_Buffer_Order, std::vector<Handle>>();
 
     // 0 - no
     // 1 - dynamic submit
     // 2 - standard always submit
-    std::vector<unsigned char> bufferSubmissionStatus = std::vector<unsigned char>();
+    std::vector<unsigned char> m_bufferSubmissionStatus = std::vector<unsigned char>();
     // Indicates if all semaphores are updated with the proper order of execution
-    bool subOrderSemaphoresUpToDate = false;
+    bool m_subOrderSemaphoresUpToDate = false;
 
     void updateSemaphores();
 };

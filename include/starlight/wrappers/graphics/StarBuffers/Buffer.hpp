@@ -58,8 +58,8 @@ class Buffer
 
     std::shared_ptr<Resources> releaseResources()
     {
-        auto storage = std::move(resources);
-        resources = nullptr;
+        auto storage = std::move(m_resources);
+        m_resources = nullptr;
         return storage;
     }
 
@@ -67,15 +67,15 @@ class Buffer
     {
         // A blank buffer (e.g. a manager slot whose producer failed, or a buffer moved out of) has no resources;
         // report a null handle rather than dereferencing.
-        return this->resources ? this->resources->buffer : vk::Buffer{VK_NULL_HANDLE};
+        return this->m_resources ? this->m_resources->buffer : vk::Buffer{VK_NULL_HANDLE};
     }
     const uint32_t &getInstanceCount() const
     {
-        return instanceCount;
+        return m_instanceCount;
     }
     const vk::DeviceSize &getInstanceSize() const
     {
-        return instanceSize;
+        return m_instanceSize;
     }
     const vk::DeviceSize &getAlignmentSize() const
     {
@@ -83,20 +83,19 @@ class Buffer
     }
     vk::BufferUsageFlags getUsageFlags() const
     {
-        return usageFlags;
+        return m_usageFlags;
     }
     const vk::DeviceSize &getBufferSize() const
     {
-        return size;
+        return m_size;
     }
 
   protected:
-    std::shared_ptr<Resources> resources = nullptr;
-    vk::DeviceSize size = 0;
-    vk::DeviceSize offset = 0;
-    vk::DeviceSize instanceSize = 0;
-    uint32_t instanceCount = 0;
+    std::shared_ptr<Resources> m_resources = nullptr;
+    vk::DeviceSize m_size = 0;
+    vk::DeviceSize m_instanceSize = 0;
+    uint32_t m_instanceCount = 0;
     vk::DeviceSize m_alignmentSize = 0;
-    vk::BufferUsageFlags usageFlags = vk::BufferUsageFlags();
+    vk::BufferUsageFlags m_usageFlags = vk::BufferUsageFlags();
 };
 } // namespace star::StarBuffers

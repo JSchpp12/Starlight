@@ -58,12 +58,12 @@ struct CreateObject : public common::IServiceCommand
 
     common::ServiceReply<std::shared_ptr<star::StarObject>> &getReply()
     {
-        return result;
+        return m_result;
     }
 
   private:
     std::string m_uniqueName;
-    common::ServiceReply<std::shared_ptr<star::StarObject>> result;
+    common::ServiceReply<std::shared_ptr<star::StarObject>> m_result;
     std::unique_ptr<create_object::ObjectLoader> m_loader = nullptr;
     ShaderResolver m_shaderResolver;
 };

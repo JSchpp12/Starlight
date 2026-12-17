@@ -30,8 +30,8 @@ class Light : public StarEntity
         auto upVector = glm::normalize(glm::cross(minDirection, rightVector));
 
         return glm::lookAt(m_type == Type::directional ? glm::normalize(-minDirection) * glm::vec3(3.0f)
-                                                       : this->positionCoords,
-                           m_type == Type::directional ? minDirection : this->positionCoords + minDirection, upVector);
+                                                       : this->m_positionCoords,
+                           m_type == Type::directional ? minDirection : this->m_positionCoords + minDirection, upVector);
     }
 
     // Getters

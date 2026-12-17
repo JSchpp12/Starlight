@@ -11,32 +11,32 @@
 #include <thread>
 
 std::unordered_map<star::Handle, star::core::device::StarDevice *, star::HandleHash>
-    star::ManagerRenderResource::devices;
+    star::ManagerRenderResource::m_devices;
 std::unordered_map<star::Handle,
                    std::unique_ptr<star::core::ManagedHandleContainer<
                        star::ManagerRenderResource::FinalizedResourceRequest<star::StarBuffers::Buffer>>>,
                    star::HandleHash>
-    star::ManagerRenderResource::bufferStorage;
-star::core::CommandBus *star::ManagerRenderResource::s_cmdBus = nullptr;
+    star::ManagerRenderResource::m_bufferStorage;
+star::core::CommandBus *star::ManagerRenderResource::m_cmdBus = nullptr;
 
 void star::ManagerRenderResource::init(const Handle &deviceID, star::core::device::StarDevice *device,
                                        star::core::CommandBus &cmdBus)
 {
-    devices.insert(std::make_pair(deviceID, std::move(device)));
-    bufferStorage.insert(std::make_pair(
+    m_devices.insert(std::make_pair(deviceID, std::move(device)));
+    m_bufferStorage.insert(std::make_pair(
         deviceID,
         std::make_unique<core::ManagedHandleContainer<FinalizedResourceRequest<star::StarBuffers::Buffer>>>(
             common::HandleTypeRegistry::instance().getTypeGuaranteedExist(common::special_types::BufferTypeName), 20000,
             50)));
 
-    s_cmdBus = &cmdBus;
+    m_cmdBus = &cmdBus;
 }
 
 star::Handle star::ManagerRenderResource::addRequest(const Handle &deviceID)
 {
-    Handle newBufferHandle = bufferStorage.at(deviceID)->insert(FinalizedResourceRequest<star::StarBuffers::Buffer>());
+    Handle newBufferHandle = m_bufferStorage.at(deviceID)->insert(FinalizedResourceRequest<star::StarBuffers::Buffer>());
 
-    bufferStorage.at(deviceID)->get(newBufferHandle).cpuWorkDoneByTransferThread.store(true);
+    m_bufferStorage.at(deviceID)->get(newBufferHandle).cpuWorkDoneByTransferThread.store(true);
 
     return newBufferHandle;
 }
@@ -46,10 +46,10 @@ star::Handle star::ManagerRenderResource::addRequest(const Handle &deviceID,
                                                      vk::Semaphore *consumingQueueCompleteSemaphore,
                                                      uint32_t *outTransferQueueFamilyIndex)
 {
-    assert(devices.contains(deviceID) && "Device has not been properly initialized");
+    assert(m_devices.contains(deviceID) && "Device has not been properly initialized");
 
-    Handle newBufferHandle = bufferStorage.at(deviceID)->insert(FinalizedResourceRequest<star::StarBuffers::Buffer>());
-    auto &newFull = bufferStorage.at(deviceID)->get(newBufferHandle);
+    Handle newBufferHandle = m_bufferStorage.at(deviceID)->insert(FinalizedResourceRequest<star::StarBuffers::Buffer>());
+    auto &newFull = m_bufferStorage.at(deviceID)->get(newBufferHandle);
 
     newFull.cpuWorkDoneByTransferThread.store(false);
 
@@ -63,7 +63,7 @@ star::Handle star::ManagerRenderResource::addRequest(const Handle &deviceID,
     command::transfer::SubmitTransferTask cmd{job::tasks::transfer::CreateTransferTask(
         job::tasks::transfer::TransferPayload{job::tasks::transfer::TransferPriority::Standard, std::move(request)})};
 
-    s_cmdBus->submit(cmd);
+    m_cmdBus->submit(cmd);
     const auto result = cmd.getReply().get();
 
     if (outTransferQueueFamilyIndex != nullptr)
@@ -82,7 +82,7 @@ void star::ManagerRenderResource::updateRequest(const Handle &deviceID,
     assert(!waitInfo.has_value() || (waitInfo.has_value() && waitInfo.value().semaphore != VK_NULL_HANDLE) &&
                                         "Provided semaphore for waitInfo is not valid.");
 
-    auto &container = bufferStorage.at(deviceID)->get(handle);
+    auto &container = m_bufferStorage.at(deviceID)->get(handle);
 
     if (!container.cpuWorkDoneByTransferThread.load())
     {
@@ -127,7 +127,7 @@ void star::ManagerRenderResource::updateRequest(const Handle &deviceID,
     command::transfer::SubmitTransferTask cmd{job::tasks::transfer::CreateTransferTask(
         job::tasks::transfer::TransferPayload{job::tasks::transfer::TransferPriority::Standard, std::move(request)})};
 
-    s_cmdBus->submit(cmd);
+    m_cmdBus->submit(cmd);
     const auto result = cmd.getReply().get(); // synchronous: already populated
     container.gpuWorkDoneSignal = UploadSignal{.signal = result.semaphore, .record = result.semaphoreRecord};
 
@@ -140,7 +140,7 @@ bool star::ManagerRenderResource::isReady(const Handle &deviceID, const Handle &
     if (handle.getType() ==
         common::HandleTypeRegistry::instance().getTypeGuaranteedExist(common::special_types::BufferTypeName))
     {
-        return bufferStorage.at(deviceID)->get(handle).cpuWorkDoneByTransferThread.load();
+        return m_bufferStorage.at(deviceID)->get(handle).cpuWorkDoneByTransferThread.load();
     }
     STAR_THROW("Invalid type provided");
 }
@@ -150,7 +150,7 @@ bool star::ManagerRenderResource::isPending(const Handle &deviceID, const Handle
     if (handle.getType() ==
         common::HandleTypeRegistry::instance().getTypeGuaranteedExist(common::special_types::BufferTypeName))
     {
-        return !bufferStorage.at(deviceID)->get(handle).cpuWorkDoneByTransferThread.load();
+        return !m_bufferStorage.at(deviceID)->get(handle).cpuWorkDoneByTransferThread.load();
     }
     STAR_THROW("Invalid type provided");
 }
@@ -165,7 +165,7 @@ void star::ManagerRenderResource::waitForReady(const Handle &deviceID, const Han
     if (handle.getType() ==
         common::HandleTypeRegistry::instance().getTypeGuaranteedExist(common::special_types::BufferTypeName))
     {
-        fence = &bufferStorage.at(deviceID)->get(handle).cpuWorkDoneByTransferThread;
+        fence = &m_bufferStorage.at(deviceID)->get(handle).cpuWorkDoneByTransferThread;
     }
     else
     {
@@ -189,7 +189,7 @@ bool star::ManagerRenderResource::waitForReadyUntil(const Handle &deviceID, cons
         common::HandleTypeRegistry::instance().getTypeGuaranteedExist(common::special_types::BufferTypeName))
         STAR_THROW("Invalid handle type");
 
-    auto *fence = &bufferStorage.at(deviceID)->get(handle).cpuWorkDoneByTransferThread;
+    auto *fence = &m_bufferStorage.at(deviceID)->get(handle).cpuWorkDoneByTransferThread;
     assert(fence != nullptr && "Fence not valid or found");
 
     // boost::atomic::wait has no timed variant; poll the publication flag until the deadline.
@@ -208,7 +208,7 @@ star::StarBuffers::Buffer &star::ManagerRenderResource::getBuffer(const Handle &
                common::HandleTypeRegistry::instance().getTypeGuaranteedExist(common::special_types::BufferTypeName) &&
            "Handle provided is not a buffer handle");
 
-    auto &container = bufferStorage.at(deviceID)->get(handle);
+    auto &container = m_bufferStorage.at(deviceID)->get(handle);
     if (!container.resource)
     {
         // Wait for the transfer thread to finish reporting on the request.
@@ -230,8 +230,8 @@ star::StarBuffers::Buffer &star::ManagerRenderResource::getBuffer(const Handle &
 
 void star::ManagerRenderResource::cleanup(const Handle &deviceID, core::device::StarDevice &device)
 {
-    bufferStorage.at(deviceID)->cleanupAll(&device);
-    bufferStorage.at(deviceID).reset();
+    m_bufferStorage.at(deviceID)->cleanupAll(&device);
+    m_bufferStorage.at(deviceID).reset();
 
-    s_cmdBus = nullptr;
+    m_cmdBus = nullptr;
 }

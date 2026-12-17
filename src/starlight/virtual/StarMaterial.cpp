@@ -8,9 +8,9 @@ void star::StarMaterial::prepRender(core::device::DeviceContext &context, uint8_
     // command buffer; the base has nothing to wait on.
     (void)commandBuffer;
 
-    if (!shaderInfo)
+    if (!m_shaderInfo)
     {
-        shaderInfo = buildShaderInfo(context, numFramesInFlight, std::move(frameBuilder));
+        m_shaderInfo = buildShaderInfo(context, numFramesInFlight, std::move(frameBuilder));
     }
 }
 
@@ -19,32 +19,32 @@ void star::StarMaterial::setResourceHandle(size_t setIndex, size_t bindingIndex,
 {
     if (newHandle.bufferInfo.has_value())
     {
-        if (shaderInfo)
-            shaderInfo->setNewResource(setIndex, bindingIndex, std::move(newHandle.bufferInfo.value()),
+        if (m_shaderInfo)
+            m_shaderInfo->setNewResource(setIndex, bindingIndex, std::move(newHandle.bufferInfo.value()),
                                        frameInFlightIndex);
     }
     else if (newHandle.textureInfo.has_value())
     {
-        if (shaderInfo)
-            shaderInfo->setNewResource(setIndex, bindingIndex, std::move(newHandle.textureInfo.value()),
+        if (m_shaderInfo)
+            m_shaderInfo->setNewResource(setIndex, bindingIndex, std::move(newHandle.textureInfo.value()),
                                        frameInFlightIndex);
     }
 }
 
 void star::StarMaterial::cleanupRender(core::device::DeviceContext &context)
 {
-    if (shaderInfo)
-        shaderInfo->cleanupRender(context.getDevice());
+    if (m_shaderInfo)
+        m_shaderInfo->cleanupRender(context.getDevice());
 }
 
 std::optional<star::StarShaderInfo::ShaderInfo> star::StarMaterial::getResourceInfo(
     size_t setIndex, size_t bindingIndex, std::optional<size_t> frameInFlightIndex) const
 {
-    if (!shaderInfo)
+    if (!m_shaderInfo)
         return std::nullopt;
 
     const size_t frame = frameInFlightIndex.value_or(0);
-    const auto &frames = shaderInfo->getShaderInfoSets();
+    const auto &frames = m_shaderInfo->getShaderInfoSets();
     if (frame >= frames.size())
         return std::nullopt;
 
@@ -63,10 +63,10 @@ void star::StarMaterial::bind(vk::CommandBuffer &commandBuffer, vk::PipelineLayo
                               int swapChainImageIndex, uint32_t firstSetIndex)
 {
     std::array<vk::DescriptorSet, 1> descriptors{};
-    assert(this->shaderInfo->getNumDescriptorSets(swapChainImageIndex) <= descriptors.size());
+    assert(this->m_shaderInfo->getNumDescriptorSets(swapChainImageIndex) <= descriptors.size());
     size_t numWritten{0};
 
-    this->shaderInfo->getDescriptors(swapChainImageIndex, descriptors.data(), numWritten);
+    this->m_shaderInfo->getDescriptors(swapChainImageIndex, descriptors.data(), numWritten);
     if (numWritten != 0)
     {
         commandBuffer.bindDescriptorSets(m_pipelineBindPoint, pipelineLayout, firstSetIndex, numWritten,
@@ -76,7 +76,7 @@ void star::StarMaterial::bind(vk::CommandBuffer &commandBuffer, vk::PipelineLayo
 
 bool star::StarMaterial::isKnownToBeReady(uint8_t frameInFlightIndex)
 {
-    return this->shaderInfo->isReady(frameInFlightIndex);
+    return this->m_shaderInfo->isReady(frameInFlightIndex);
 }
 
 std::vector<std::pair<vk::DescriptorType, const int>> star::StarMaterial::getDescriptorRequests(

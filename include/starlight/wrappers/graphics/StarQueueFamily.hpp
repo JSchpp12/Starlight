@@ -21,7 +21,7 @@ class StarQueueFamily
 
     std::vector<StarQueue> &getQueues()
     {
-        return this->queues;
+        return this->m_queues;
     }
 
     std::shared_ptr<StarCommandPool> createCommandPool(const bool &setAutoReset);
@@ -32,31 +32,31 @@ class StarQueueFamily
 
     uint32_t getQueueCount() const
     {
-        return this->queueCount;
+        return this->m_queueCount;
     }
 
     uint32_t getQueueFamilyIndex() const
     {
-        return this->queueFamilyIndex;
+        return this->m_queueFamilyIndex;
     }
     vk::QueueFlags &getSupport()
     {
-        return support;
+        return m_support;
     }
     const std::vector<float> &getQueuePriorities() const
     {
-        return queuePriority;
+        return m_queuePriority;
     }
 
   private:
-    uint32_t queueFamilyIndex;
-    uint32_t queueCount;
-    vk::QueueFlags support;
-    bool presentationSupport;
-    std::vector<float> queuePriority = std::vector<float>();
-    vk::Device *vulkanDevice = nullptr;
+    uint32_t m_queueFamilyIndex;
+    uint32_t m_queueCount;
+    vk::QueueFlags m_support;
+    bool m_presentationSupport;
+    std::vector<float> m_queuePriority = std::vector<float>();
+    vk::Device *m_vulkanDevice = nullptr;
 
-    std::vector<StarQueue> queues;
+    std::vector<StarQueue> m_queues;
 
     std::vector<StarQueue> createQueues(vk::Device *device, const uint32_t &familyIndex, const size_t &numToCreate);
 };

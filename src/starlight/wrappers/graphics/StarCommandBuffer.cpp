@@ -5,7 +5,7 @@
 
 star::StarCommandBuffer::StarCommandBuffer(vk::Device device, int numBuffersToCreate, const StarCommandPool *parentPool,
                                            const Queue_Type type, bool initFences, bool initSemaphores)
-    : vulkanDevice(device), parentPool(parentPool), type(type)
+    : m_vulkanDevice(device), m_parentPool(parentPool), m_type(type)
 {
     prepRender(device, parentPool, numBuffersToCreate, initFences, initSemaphores);
 }
@@ -13,13 +13,13 @@ star::StarCommandBuffer::StarCommandBuffer(vk::Device device, int numBuffersToCr
 void star::StarCommandBuffer::prepRender(vk::Device vulkanDevice, const StarCommandPool *parentPool,
                                          int numBuffersToCreate, bool initFences, bool initSemaphores)
 {
-    this->waitSemaphores.resize(numBuffersToCreate);
+    this->m_waitSemaphores.resize(numBuffersToCreate);
     vk::CommandBufferAllocateInfo allocateInfo = vk::CommandBufferAllocateInfo()
                                                      .setCommandPool(parentPool->getVulkanCommandPool())
                                                      .setLevel(vk::CommandBufferLevel::ePrimary)
                                                      .setCommandBufferCount(static_cast<uint32_t>(numBuffersToCreate));
 
-    this->commandBuffers = vulkanDevice.allocateCommandBuffers(allocateInfo);
+    this->m_commandBuffers = vulkanDevice.allocateCommandBuffers(allocateInfo);
 
     if (initFences)
         createFences();
@@ -30,45 +30,45 @@ void star::StarCommandBuffer::prepRender(vk::Device vulkanDevice, const StarComm
 
 star::StarCommandBuffer::~StarCommandBuffer()
 {
-    if (commandBuffers.size() > 0)
+    if (m_commandBuffers.size() > 0)
     {
-        cleanupRender(vulkanDevice);
+        cleanupRender(m_vulkanDevice);
     }
 }
 
 void star::StarCommandBuffer::cleanupRender(vk::Device &device)
 {
-    for (auto &fence : this->readyFence)
+    for (auto &fence : this->m_readyFence)
     {
         device.destroyFence(fence);
     }
-    readyFence.clear();
+    m_readyFence.clear();
 
-    for (auto &semaphore : this->completeSemaphores)
+    for (auto &semaphore : this->m_completeSemaphores)
     {
         device.destroySemaphore(semaphore);
     }
-    completeSemaphores.clear();
+    m_completeSemaphores.clear();
 
-    if (commandBuffers.size() > 0)
+    if (m_commandBuffers.size() > 0)
     {
-        device.freeCommandBuffers(this->parentPool->getVulkanCommandPool(), this->commandBuffers);
+        device.freeCommandBuffers(this->m_parentPool->getVulkanCommandPool(), this->m_commandBuffers);
     }
-    commandBuffers.clear();
+    m_commandBuffers.clear();
 }
 
 void star::StarCommandBuffer::begin(int buffIndex)
 {
-    assert(buffIndex < this->commandBuffers.size() && "Requested buffer does not exist");
+    assert(buffIndex < this->m_commandBuffers.size() && "Requested buffer does not exist");
 
-    if (this->readyFence.size() > 0)
+    if (this->m_readyFence.size() > 0)
         wait(buffIndex);
 
     vk::CommandBufferBeginInfo beginInfo{};
     beginInfo.sType = vk::StructureType::eCommandBufferBeginInfo;
 
     // flags parameter specifies command buffer use
-    // VK_COMMAND_BUFFER_USEAGE_ONE_TIME_SUBMIT_BIT: command buffer recorded right after executing it once
+    // VK_COMMAND_BUFFER_USEAGE_ONE_TIME_SUBMIT_BIT: command buffer m_recorded right after executing it once
     // VK_COMMAND_BUFFER_USEAGE_RENDER_PASS_CONTINUE_BIT: secondary command buffer that will be within a single render
     // pass VK_COMMAND_BUFFER_USEAGE_SIMULTANEOUS_USE_BIT: command buffer can be resubmitted while another instance has
     // already been submitted for execution
@@ -77,9 +77,9 @@ void star::StarCommandBuffer::begin(int buffIndex)
     // only relevant for secondary command buffers -- which state to inherit from the calling primary command buffers
     beginInfo.pInheritanceInfo = nullptr;
 
-    this->commandBuffers[buffIndex].begin(beginInfo);
+    this->m_commandBuffers[buffIndex].begin(beginInfo);
 
-    if (!this->commandBuffers[buffIndex])
+    if (!this->m_commandBuffers[buffIndex])
     {
         throw std::runtime_error("Failed to begin recording command buffer");
     }
@@ -87,17 +87,17 @@ void star::StarCommandBuffer::begin(int buffIndex)
 
 void star::StarCommandBuffer::begin(const int buffIndex, const vk::CommandBufferBeginInfo &beginInfo)
 {
-    assert(buffIndex < this->commandBuffers.size() && "Requested buffer does not exist");
+    assert(buffIndex < this->m_commandBuffers.size() && "Requested buffer does not exist");
 
-    if (this->readyFence.size() > 0)
+    if (this->m_readyFence.size() > 0)
         wait(buffIndex);
 
-    this->recorded = true;
+    this->m_recorded = true;
 
     // create begin
-    this->commandBuffers[buffIndex].begin(beginInfo);
+    this->m_commandBuffers[buffIndex].begin(beginInfo);
 
-    if (!this->commandBuffers[buffIndex])
+    if (!this->m_commandBuffers[buffIndex])
     {
         throw std::runtime_error("Failed to begin recording command buffer");
     }
@@ -106,7 +106,7 @@ void star::StarCommandBuffer::begin(const int buffIndex, const vk::CommandBuffer
 void star::StarCommandBuffer::waitFor(std::vector<vk::Semaphore> semaphores, vk::PipelineStageFlags whereWait)
 {
     // check for double record
-    for (auto &waits : this->waitSemaphores.at(0))
+    for (auto &waits : this->m_waitSemaphores.at(0))
     {
         if (waits.first == semaphores.at(0))
         {
@@ -116,7 +116,7 @@ void star::StarCommandBuffer::waitFor(std::vector<vk::Semaphore> semaphores, vk:
 
     for (int i = 0; i < semaphores.size(); i++)
     {
-        this->waitSemaphores.at(i).push_back(
+        this->m_waitSemaphores.at(i).push_back(
             std::pair<vk::Semaphore, vk::PipelineStageFlags>(semaphores.at(i), whereWait));
     }
 }
@@ -128,11 +128,11 @@ void star::StarCommandBuffer::waitFor(StarCommandBuffer &otherBuffer, vk::Pipeli
 
 void star::StarCommandBuffer::reset(int bufferIndex)
 {
-    assert(bufferIndex < this->commandBuffers.size() && "Requested buffer does not exist");
+    assert(bufferIndex < this->m_commandBuffers.size() && "Requested buffer does not exist");
 
     // wait for fence before reset
     {
-        auto result = this->vulkanDevice.waitForFences(this->readyFence[bufferIndex], VK_TRUE, UINT64_MAX);
+        auto result = this->m_vulkanDevice.waitForFences(this->m_readyFence[bufferIndex], VK_TRUE, UINT64_MAX);
         if (result != vk::Result::eSuccess)
         {
             throw std::runtime_error("Failed to wait for fence");
@@ -140,37 +140,37 @@ void star::StarCommandBuffer::reset(int bufferIndex)
     }
 
     // reset vulkan buffers
-    this->commandBuffers.at(bufferIndex).reset();
+    this->m_commandBuffers.at(bufferIndex).reset();
 
-    this->recorded = false;
+    this->m_recorded = false;
 }
 
 void star::StarCommandBuffer::abandonRecording(int bufferIndex, bool wasSubmitted)
 {
-    assert(bufferIndex < this->commandBuffers.size() && "Requested buffer does not exist");
+    assert(bufferIndex < this->m_commandBuffers.size() && "Requested buffer does not exist");
 
     // A submitted buffer's fence will signal; wait for it before discarding. An unsubmitted recording never signals,
     // so waiting on it would hang.
-    if (wasSubmitted && bufferIndex < this->readyFence.size())
+    if (wasSubmitted && bufferIndex < this->m_readyFence.size())
     {
-        (void)this->vulkanDevice.waitForFences(this->readyFence.at(bufferIndex), VK_TRUE, UINT64_MAX);
+        (void)this->m_vulkanDevice.waitForFences(this->m_readyFence.at(bufferIndex), VK_TRUE, UINT64_MAX);
     }
 
-    this->commandBuffers.at(bufferIndex).reset();
+    this->m_commandBuffers.at(bufferIndex).reset();
 
     // The pool expects a signaled fence before the next begin() (which waits and then resets it). wait()/begin() leave
     // it unsignaled, so recreate it signaled here.
-    if (bufferIndex < this->readyFence.size())
+    if (bufferIndex < this->m_readyFence.size())
     {
-        this->vulkanDevice.destroyFence(this->readyFence[bufferIndex]);
+        this->m_vulkanDevice.destroyFence(this->m_readyFence[bufferIndex]);
 
         vk::FenceCreateInfo fenceInfo{};
         fenceInfo.sType = vk::StructureType::eFenceCreateInfo;
         fenceInfo.flags = vk::FenceCreateFlagBits::eSignaled;
-        this->readyFence[bufferIndex] = this->vulkanDevice.createFence(fenceInfo);
+        this->m_readyFence[bufferIndex] = this->m_vulkanDevice.createFence(fenceInfo);
     }
 
-    this->recorded = false;
+    this->m_recorded = false;
 }
 
 void star::StarCommandBuffer::submit(int bufferIndex, vk::Queue &targetQueue, std::span<const Data> additionalWaits,
@@ -192,10 +192,10 @@ void star::StarCommandBuffer::submit(int bufferIndex, vk::Queue &targetQueue, st
         }
     }
 
-    if (this->waitSemaphores.at(bufferIndex).size() > 0)
+    if (this->m_waitSemaphores.at(bufferIndex).size() > 0)
     {
         // there are some semaphores which must be waited on before execution
-        for (auto &waitInfos : this->waitSemaphores.at(bufferIndex))
+        for (auto &waitInfos : this->m_waitSemaphores.at(bufferIndex))
         {
             waits.push_back(waitInfos.first);
             waitPoints.push_back(waitInfos.second);
@@ -204,9 +204,9 @@ void star::StarCommandBuffer::submit(int bufferIndex, vk::Queue &targetQueue, st
     }
 
     boost::container::small_vector<vk::Semaphore, 8> signalSemaphores;
-    if (this->completeSemaphores.size() > 0)
+    if (this->m_completeSemaphores.size() > 0)
     {
-        signalSemaphores.push_back(this->completeSemaphores.at(bufferIndex));
+        signalSemaphores.push_back(this->m_completeSemaphores.at(bufferIndex));
     }
 
     if (additionalSignalSemaphores != nullptr)
@@ -233,7 +233,7 @@ void star::StarCommandBuffer::submit(int bufferIndex, vk::Queue &targetQueue, st
     vk::SubmitInfo submitInfo = vk::SubmitInfo()
                                     .setPNext(useTimeline ? &time : nullptr)
                                     .setCommandBufferCount(1)
-                                    .setPCommandBuffers(&this->commandBuffers.at(bufferIndex))
+                                    .setPCommandBuffers(&this->m_commandBuffers.at(bufferIndex))
                                     .setWaitSemaphoreCount(waits.size() > 0 ? waits.size() : 0)
                                     .setPWaitSemaphores(waits.size() > 0 ? waits.data() : nullptr)
                                     .setPWaitDstStageMask(waitPoints.size() > 0 ? waitPoints.data() : nullptr)
@@ -244,9 +244,9 @@ void star::StarCommandBuffer::submit(int bufferIndex, vk::Queue &targetQueue, st
     {
         targetQueue.submit(submitInfo, *overrideFence);
     }
-    else if (this->readyFence.size() > 0)
+    else if (this->m_readyFence.size() > 0)
     {
-        targetQueue.submit(submitInfo, this->readyFence.at(bufferIndex));
+        targetQueue.submit(submitInfo, this->m_readyFence.at(bufferIndex));
     }
     else
     {
@@ -256,47 +256,47 @@ void star::StarCommandBuffer::submit(int bufferIndex, vk::Queue &targetQueue, st
 
 bool star::StarCommandBuffer::isFenceReady(const int &bufferIndex)
 {
-    assert(this->readyFence.size() > 0 && "No fences created");
+    assert(this->m_readyFence.size() > 0 && "No fences created");
 
-    const auto result = this->vulkanDevice.getFenceStatus(this->readyFence.at(bufferIndex));
+    const auto result = this->m_vulkanDevice.getFenceStatus(this->m_readyFence.at(bufferIndex));
     return result == vk::Result::eSuccess;
 }
 
 std::vector<vk::Semaphore> &star::StarCommandBuffer::getCompleteSemaphores()
 {
-    if (this->completeSemaphores.size() == 0)
+    if (this->m_completeSemaphores.size() == 0)
     {
         createSemaphores();
     }
 
-    return this->completeSemaphores;
+    return this->m_completeSemaphores;
 }
 
 void star::StarCommandBuffer::wait(int bufferIndex)
 {
-    if (this->readyFence.size() > 0)
+    if (this->m_readyFence.size() > 0)
     {
-        auto result = this->vulkanDevice.waitForFences(this->readyFence.at(bufferIndex), VK_TRUE, UINT64_MAX);
+        auto result = this->m_vulkanDevice.waitForFences(this->m_readyFence.at(bufferIndex), VK_TRUE, UINT64_MAX);
 
         if (result != vk::Result::eSuccess)
         {
             throw std::runtime_error("Failed to wait for fence");
         }
 
-        this->vulkanDevice.resetFences(this->readyFence[bufferIndex]);
+        this->m_vulkanDevice.resetFences(this->m_readyFence[bufferIndex]);
     }
 }
 
 void star::StarCommandBuffer::createSemaphores()
 {
-    this->completeSemaphores.resize(this->commandBuffers.size());
+    this->m_completeSemaphores.resize(this->m_commandBuffers.size());
 
     vk::SemaphoreCreateInfo semaphoreInfo{};
     semaphoreInfo.sType = vk::StructureType::eSemaphoreCreateInfo;
 
-    for (size_t i = 0; i < this->commandBuffers.size(); i++)
+    for (size_t i = 0; i < this->m_commandBuffers.size(); i++)
     {
-        this->completeSemaphores.at(i) = this->vulkanDevice.createSemaphore(semaphoreInfo);
+        this->m_completeSemaphores.at(i) = this->m_vulkanDevice.createSemaphore(semaphoreInfo);
     }
 }
 
@@ -308,15 +308,15 @@ void star::StarCommandBuffer::createTracking()
 
 void star::StarCommandBuffer::createFences()
 {
-    this->readyFence.resize(this->commandBuffers.size());
+    this->m_readyFence.resize(this->m_commandBuffers.size());
 
     vk::FenceCreateInfo fenceInfo{};
     fenceInfo.sType = vk::StructureType::eFenceCreateInfo;
     fenceInfo.flags = vk::FenceCreateFlagBits::eSignaled;
 
-    for (size_t i = 0; i < this->readyFence.size(); i++)
+    for (size_t i = 0; i < this->m_readyFence.size(); i++)
     {
-        this->readyFence[i] = this->vulkanDevice.createFence(fenceInfo);
+        this->m_readyFence[i] = this->m_vulkanDevice.createFence(fenceInfo);
     }
 }
 

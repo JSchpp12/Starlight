@@ -8,13 +8,13 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/transform.hpp>
 
-star::StarCamera::StarCamera(const uint32_t &width, const uint32_t &height) : resolution(glm::ivec2{width, height})
+star::StarCamera::StarCamera(const uint32_t &width, const uint32_t &height) : m_resolution(glm::ivec2{width, height})
 {
 }
 star::StarCamera::StarCamera(const uint32_t &width, const uint32_t &height, const float &horizontalFieldOfView,
                              const float &nearClippingPlaneDistance, const float &farClippingPlaneDistance)
-    : resolution(glm::ivec2{width, height}), horizontalFieldOfView(horizontalFieldOfView),
-      nearClippingPlaneDistance(nearClippingPlaneDistance), farClippingPlaneDistance(farClippingPlaneDistance)
+    : m_resolution(glm::ivec2{width, height}), m_horizontalFieldOfView(horizontalFieldOfView),
+      m_nearClippingPlaneDistance(nearClippingPlaneDistance), m_farClippingPlaneDistance(farClippingPlaneDistance)
 {
 }
 
@@ -31,8 +31,8 @@ glm::mat4 star::StarCamera::getProjectionMatrix(ProjectionType projType) const
         STAR_THROW("Orthographic projections are not yet supported");
     }
     auto projection =
-        glm::perspective(getVerticalFieldOfView(true), (float)this->resolution.x / (float)this->resolution.y,
-                         this->nearClippingPlaneDistance, this->farClippingPlaneDistance);
+        glm::perspective(getVerticalFieldOfView(true), (float)this->m_resolution.x / (float)this->m_resolution.y,
+                         this->m_nearClippingPlaneDistance, this->m_farClippingPlaneDistance);
 
     // vulkan is flipped along y axis
     projection[1][1] *= -1;
@@ -42,16 +42,16 @@ glm::mat4 star::StarCamera::getProjectionMatrix(ProjectionType projType) const
 float star::StarCamera::getHorizontalFieldOfView(const bool &inRadians) const
 {
     if (inRadians)
-        return glm::radians(this->horizontalFieldOfView);
+        return glm::radians(this->m_horizontalFieldOfView);
     else
-        return this->horizontalFieldOfView;
+        return this->m_horizontalFieldOfView;
 }
 
 float star::StarCamera::getVerticalFieldOfView(const bool &inRadians) const
 {
-    const float verticalRadians = glm::radians(this->horizontalFieldOfView);
+    const float verticalRadians = glm::radians(this->m_horizontalFieldOfView);
     const float resultRadians =
-        2.0f * glm::atan(glm::tan(verticalRadians / 2.0f) / (float)(this->resolution.x / (float)this->resolution.y));
+        2.0f * glm::atan(glm::tan(verticalRadians / 2.0f) / (float)(this->m_resolution.x / (float)this->m_resolution.y));
 
     if (inRadians)
         return resultRadians;

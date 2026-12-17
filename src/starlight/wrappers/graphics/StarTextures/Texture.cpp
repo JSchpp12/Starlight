@@ -112,7 +112,7 @@ vk::Filter star::StarTextures::Texture::SelectTextureFiltering(const vk::Physica
 
 star::StarTextures::Texture::Texture(std::shared_ptr<Resources> memoryResources, const vk::Format &baseFormat,
                                      uint32_t mipmapLevels, const vk::Extent3D &baseExtent)
-    : memoryResources(std::move(memoryResources)), baseFormat(baseFormat), mipmapLevels(mipmapLevels),
-      baseExtent(baseExtent)
+    : m_memoryResources(std::move(memoryResources)), m_baseFormat(baseFormat), m_mipmapLevels(mipmapLevels),
+      m_baseExtent(baseExtent)
 {
 }

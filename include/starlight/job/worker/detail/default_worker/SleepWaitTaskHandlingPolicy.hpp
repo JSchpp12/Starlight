@@ -40,7 +40,7 @@ class SleepWaitTaskHandlingPolicy : public BusyWaitTaskHandlingPolicy<TTask, TQu
     };
     virtual ~SleepWaitTaskHandlingPolicy()
     {
-        if (this->thread.joinable())
+        if (this->m_thread.joinable())
         {
             stopThread();
         }
@@ -50,9 +50,9 @@ class SleepWaitTaskHandlingPolicy : public BusyWaitTaskHandlingPolicy<TTask, TQu
     {
         this->m_shouldRun->store(false);
         wakeupThread();
-        if (this->thread.joinable())
+        if (this->m_thread.joinable())
         {
-            this->thread.join();
+            this->m_thread.join();
         }
     }
 

@@ -81,12 +81,12 @@ class ManagerCommandBuffer
     const InUseQueueInfo *getInUseInfoForType(const star::Queue_Type &type);
 
   private:
-    static std::stack<Handle> dynamicBuffersToSubmit;
+    static std::stack<Handle> m_dynamicBuffersToSubmit;
     absl::flat_hash_map<star::Queue_Type, Handle> m_typeToQueueInfo;
     absl::flat_hash_map<Handle, InUseQueueInfo, star::HandleHash> m_inUseQueueInfo;
-    CommandBufferContainer buffers;
-    uint8_t numFramesInFlight = 0;
-    std::unique_ptr<star::Handle> mainGraphicsBufferHandle = std::unique_ptr<star::Handle>();
+    CommandBufferContainer m_buffers;
+    uint8_t m_numFramesInFlight = 0;
+    std::unique_ptr<star::Handle> m_mainGraphicsBufferHandle = std::unique_ptr<star::Handle>();
     absl::flat_hash_map<star::Queue_Type, StarQueue *> m_preparedQueues;
     Semaphore *m_semaphoreManager{nullptr};
     RecordingReadinessGate m_beforeFinalizationWaits;

@@ -15,11 +15,11 @@ class GlobalInfo : public star::ManagerController::RenderResource::Buffer
 
     const StarCamera *getCamera() const noexcept
     {
-        return camera.get();
+        return m_camera.get();
     }
 
   protected:
-    std::shared_ptr<StarCamera> camera = nullptr;
+    std::shared_ptr<StarCamera> m_camera = nullptr;
 
     std::unique_ptr<TransferRequest::Buffer> createTransferRequest(core::device::DeviceContext &context,
                                                                    uint8_t frameInFlightIndex) override;

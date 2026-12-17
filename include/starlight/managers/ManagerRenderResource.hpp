@@ -116,7 +116,7 @@ class ManagerRenderResource
     {
         if constexpr (std::is_same_v<T, StarBuffers::Buffer>)
         {
-            return &bufferStorage.at(deviceID)->get(handle);
+            return &m_bufferStorage.at(deviceID)->get(handle);
         }
         else
         {
@@ -127,13 +127,13 @@ class ManagerRenderResource
     }
 
   protected:
-    static std::unordered_map<Handle, core::device::StarDevice *, star::HandleHash> devices;
+    static std::unordered_map<Handle, core::device::StarDevice *, star::HandleHash> m_devices;
     static std::unordered_map<
         Handle, std::unique_ptr<core::ManagedHandleContainer<FinalizedResourceRequest<star::StarBuffers::Buffer>>>,
         star::HandleHash>
-        bufferStorage;
+        m_bufferStorage;
 
-    static star::core::CommandBus *s_cmdBus;
+    static star::core::CommandBus *m_cmdBus;
 };
 
 } // namespace star

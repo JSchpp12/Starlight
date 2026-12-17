@@ -50,7 +50,7 @@ class StarCommandBuffer
     StarCommandBuffer &operator=(StarCommandBuffer &&) = default;
     bool operator!() const noexcept
     {
-        return commandBuffers.size() == 0;
+        return m_commandBuffers.size() == 0;
     }
 
     StarCommandBuffer(vk::Device device, int numBuffersToCreate, const StarCommandPool *parentPool,
@@ -105,19 +105,19 @@ class StarCommandBuffer
 
     vk::CommandBuffer &buffer(size_t buffIndex = 0)
     {
-        assert(buffIndex < commandBuffers.size());
-        return commandBuffers[buffIndex];
+        assert(buffIndex < m_commandBuffers.size());
+        return m_commandBuffers[buffIndex];
     }
 
     const vk::CommandBuffer &buffer(const size_t &buffIndex = 0) const
     {
-        assert(buffIndex < commandBuffers.size());
-        return commandBuffers[buffIndex];
+        assert(buffIndex < m_commandBuffers.size());
+        return m_commandBuffers[buffIndex];
     }
 
     vk::Fence &getFence(const size_t &bufferIndex = 0)
     {
-        return this->readyFence.at(bufferIndex);
+        return this->m_readyFence.at(bufferIndex);
     }
 
     void wait(int bufferIndex = 0);
@@ -132,26 +132,25 @@ class StarCommandBuffer
 
     Queue_Type getType() const
     {
-        return this->type;
+        return this->m_type;
     }
 
     size_t getNumBuffers() const
     {
-        return this->commandBuffers.size();
+        return this->m_commandBuffers.size();
     }
 
   protected:
-    std::vector<vk::CommandBuffer> commandBuffers;
-    std::vector<vk::Semaphore> completeSemaphores;
-    std::vector<vk::Fence> readyFence;
-    std::vector<std::vector<std::pair<vk::Semaphore, vk::PipelineStageFlags>>> waitSemaphores;
+    std::vector<vk::CommandBuffer> m_commandBuffers;
+    std::vector<vk::Semaphore> m_completeSemaphores;
+    std::vector<vk::Fence> m_readyFence;
+    std::vector<std::vector<std::pair<vk::Semaphore, vk::PipelineStageFlags>>> m_waitSemaphores;
 
-    vk::Device vulkanDevice{VK_NULL_HANDLE};
-    const StarCommandPool *parentPool = nullptr;
-    StarCommandBuffer *mustWaitFor = nullptr;
-    Queue_Type type;
+    vk::Device m_vulkanDevice{VK_NULL_HANDLE};
+    const StarCommandPool *m_parentPool = nullptr;
+    Queue_Type m_type;
 
-    bool recorded = false;
+    bool m_recorded = false;
 
     void createSemaphores();
 

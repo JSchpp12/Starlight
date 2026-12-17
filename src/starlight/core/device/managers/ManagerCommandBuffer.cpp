@@ -11,13 +11,13 @@
 #include <star_common/EventBus.hpp>
 #include <star_common/HandleTypeRegistry.hpp>
 
-std::stack<star::Handle> star::core::device::manager::ManagerCommandBuffer::dynamicBuffersToSubmit =
+std::stack<star::Handle> star::core::device::manager::ManagerCommandBuffer::m_dynamicBuffersToSubmit =
     std::stack<star::Handle>();
 
 star::core::device::manager::ManagerCommandBuffer::ManagerCommandBuffer(
     StarDevice &device, core::device::manager::Queue &queueManager, const uint8_t &numFramesInFlight,
     const absl::flat_hash_map<star::Queue_Type, Handle> &queuesToUse, Semaphore *semaphoreManager)
-    : numFramesInFlight(numFramesInFlight), buffers(device, numFramesInFlight), m_semaphoreManager(semaphoreManager)
+    : m_numFramesInFlight(numFramesInFlight), m_buffers(device, numFramesInFlight), m_semaphoreManager(semaphoreManager)
 {
     for (auto &ele : queuesToUse)
     {
@@ -35,7 +35,7 @@ star::core::device::manager::ManagerCommandBuffer::ManagerCommandBuffer(
 
 void star::core::device::manager::ManagerCommandBuffer::cleanup(StarDevice &device)
 {
-    buffers.cleanup(device);
+    m_buffers.cleanup(device);
 
     std::set<StarCommandPool *> pools;
     for (auto &ele : m_inUseQueueInfo)
@@ -92,10 +92,10 @@ star::Handle star::core::device::manager::ManagerCommandBuffer::submit(StarDevic
     assert(targetPool != nullptr);
 
     star::Handle newHandle =
-        this->buffers.add(std::make_shared<CommandBufferContainer::CompleteRequest>(
+        this->m_buffers.add(std::make_shared<CommandBufferContainer::CompleteRequest>(
                               request.recordBufferCallback,
                               std::make_unique<StarCommandBuffer>(
-                                  device.getVulkanDevice(), this->numFramesInFlight, targetPool, request.type,
+                                  device.getVulkanDevice(), this->m_numFramesInFlight, targetPool, request.type,
                                   !request.overrideBufferSubmissionCallback.has_value(), true),
                               request.type, request.recordOnce, request.waitStage, request.order,
                               request.beforeBufferSubmissionCallback, request.overrideBufferSubmissionCallback),
@@ -103,7 +103,7 @@ star::Handle star::core::device::manager::ManagerCommandBuffer::submit(StarDevic
                           static_cast<Command_Buffer_Order_Index>(request.orderIndex));
 
     if (request.type == Queue_Type::Tgraphics && request.order == Command_Buffer_Order::main_render_pass)
-        this->mainGraphicsBufferHandle = std::make_unique<Handle>(newHandle);
+        this->m_mainGraphicsBufferHandle = std::make_unique<Handle>(newHandle);
 
     // todo: REMOVE THIS! OR move it to the update function
     if (request.recordOnce)
@@ -115,19 +115,19 @@ star::Handle star::core::device::manager::ManagerCommandBuffer::submit(StarDevic
 
 void star::core::device::manager::ManagerCommandBuffer::submitDynamicBuffer(Handle bufferHandle)
 {
-    ManagerCommandBuffer::dynamicBuffersToSubmit.push(bufferHandle);
+    ManagerCommandBuffer::m_dynamicBuffersToSubmit.push(bufferHandle);
 }
 
 star::CommandBufferContainer::CompleteRequest &star::core::device::manager::ManagerCommandBuffer::get(
     const Handle &handle)
 {
-    return buffers.get(handle);
+    return m_buffers.get(handle);
 }
 
 star::CommandBufferContainer::CompleteRequest &star::core::device::manager::ManagerCommandBuffer::getDefault()
 {
-    assert(this->mainGraphicsBufferHandle);
-    return this->buffers.get(*this->mainGraphicsBufferHandle);
+    assert(this->m_mainGraphicsBufferHandle);
+    return this->m_buffers.get(*this->m_mainGraphicsBufferHandle);
 }
 
 vk::Semaphore star::core::device::manager::ManagerCommandBuffer::update(StarDevice &device,
@@ -136,7 +136,7 @@ vk::Semaphore star::core::device::manager::ManagerCommandBuffer::update(StarDevi
     handleDynamicBufferRequests();
 
     assert(m_semaphoreManager != nullptr && "ManagerCommandBuffer requires the semaphore manager");
-    buffers.prepRender(*m_semaphoreManager);
+    m_buffers.prepRender(*m_semaphoreManager);
 
     const vk::Semaphore result =
         submitCommandBuffers(device, frameTracker, frameTracker.getCurrent().getGlobalFrameCounter());
@@ -147,15 +147,15 @@ vk::Semaphore star::core::device::manager::ManagerCommandBuffer::update(StarDevi
 vk::Semaphore star::core::device::manager::ManagerCommandBuffer::submitCommandBuffers(
     StarDevice &device, const common::FrameTracker &frameTracker, const uint64_t &currentFrameIndex)
 {
-    // determine the order of buffers to execute
-    assert(this->mainGraphicsBufferHandle && "No main graphics buffer set -- not a valid rendering setup");
+    // determine the order of m_buffers to execute
+    assert(this->m_mainGraphicsBufferHandle && "No main graphics buffer set -- not a valid rendering setup");
 
     // submit before
-    const vk::Semaphore beforeSemaphore = this->buffers.submitGroupWhenReady(
+    const vk::Semaphore beforeSemaphore = this->m_buffers.submitGroupWhenReady(
         device, Command_Buffer_Order::before_render_pass, frameTracker, currentFrameIndex, m_preparedQueues);
 
-    // need to submit each group of buffers depending on the queue family they are in
-    CommandBufferContainer::CompleteRequest &mainGraphicsBuffer = this->buffers.get(*this->mainGraphicsBufferHandle);
+    // need to submit each group of m_buffers depending on the queue family they are in
+    CommandBufferContainer::CompleteRequest &mainGraphicsBuffer = this->m_buffers.get(*this->m_mainGraphicsBufferHandle);
 
     const auto waitResults = mainGraphicsBuffer.runCPURecordingWaits();
     const bool recordingReady = waitResults.isReady();
@@ -195,7 +195,7 @@ vk::Semaphore star::core::device::manager::ManagerCommandBuffer::submitCommandBu
         }
     }
 
-    const vk::Semaphore finalSubmissionSemaphores = this->buffers.submitGroupWhenReady(
+    const vk::Semaphore finalSubmissionSemaphores = this->m_buffers.submitGroupWhenReady(
         device, Command_Buffer_Order::end_of_frame, frameTracker, currentFrameIndex, m_preparedQueues,
         mainGraphicsSemaphore);
 
@@ -208,13 +208,13 @@ vk::Semaphore star::core::device::manager::ManagerCommandBuffer::submitCommandBu
 
 void star::core::device::manager::ManagerCommandBuffer::handleDynamicBufferRequests()
 {
-    while (!ManagerCommandBuffer::dynamicBuffersToSubmit.empty())
+    while (!ManagerCommandBuffer::m_dynamicBuffersToSubmit.empty())
     {
-        Handle dynamicBufferRequest = ManagerCommandBuffer::dynamicBuffersToSubmit.top();
+        Handle dynamicBufferRequest = ManagerCommandBuffer::m_dynamicBuffersToSubmit.top();
 
-        this->buffers.setToSubmitThisBuffer(dynamicBufferRequest);
+        this->m_buffers.setToSubmitThisBuffer(dynamicBufferRequest);
 
-        ManagerCommandBuffer::dynamicBuffersToSubmit.pop();
+        ManagerCommandBuffer::m_dynamicBuffersToSubmit.pop();
     }
 }
 

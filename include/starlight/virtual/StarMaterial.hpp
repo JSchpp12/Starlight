@@ -73,7 +73,7 @@ class StarMaterial
 
   protected:
     vk::PipelineBindPoint m_pipelineBindPoint{vk::PipelineBindPoint::eGraphics};
-    std::unique_ptr<StarShaderInfo> shaderInfo{nullptr};
+    std::unique_ptr<StarShaderInfo> m_shaderInfo{nullptr};
 
     /// @brief Create descriptor sets which will be used when this material is bound. Make sure that all global sets
     /// are

@@ -21,6 +21,6 @@ class QueueOwnershipTracker
 
   private:
     std::vector<StarQueueFamily> m_regQueueFamilies = std::vector<StarQueueFamily>();
-    std::vector<std::vector<bool>> isQueueAvailable = std::vector<std::vector<bool>>();
+    std::vector<std::vector<bool>> m_isQueueAvailable = std::vector<std::vector<bool>>();
 };
 } // namespace star::service::detail::queue_ownership

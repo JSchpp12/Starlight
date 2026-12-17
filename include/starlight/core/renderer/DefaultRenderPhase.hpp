@@ -82,7 +82,6 @@ class DefaultRenderPhase : public RenderPhase
     std::unique_ptr<StarShaderInfo> m_globalShaderInfo;
     std::array<vk::DescriptorSet, 1> m_descriptors;
     OwningBarrierFunction m_barrFunction{nullptr};
-    bool isReady = false;
 
     vk::Viewport prepareRenderingViewport(const vk::Extent2D &resolution);
 

@@ -29,7 +29,7 @@ class ConfigFile
   private:
     /// Applies defaults for any missing keys into `m_settings`
     static void applyDefaults(std::map<std::string, std::string> values);
-    static std::map<Config_Settings, std::string> settings;
-    static std::map<std::string, Config_Settings> availableSettings;
+    static std::map<Config_Settings, std::string> m_settings;
+    static std::map<std::string, Config_Settings> m_availableSettings;
 };
 } // namespace star

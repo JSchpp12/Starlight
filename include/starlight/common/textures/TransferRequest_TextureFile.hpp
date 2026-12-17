@@ -28,8 +28,8 @@ class TextureFile : public Texture
 
   protected:
   private:
-    uint32_t graphicsQueueFamilyIndex;
-    vk::PhysicalDeviceProperties deviceProperties;
+    uint32_t m_graphicsQueueFamilyIndex;
+    vk::PhysicalDeviceProperties m_deviceProperties;
     std::string m_imagePath;
     ImageFileInfo m_imageInfo;
 };

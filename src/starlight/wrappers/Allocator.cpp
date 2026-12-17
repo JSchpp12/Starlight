@@ -12,33 +12,33 @@ star::Allocator::Allocator(vk::Device device, vk::PhysicalDevice physicalDevice,
     allocatorInfo.physicalDevice = physicalDevice;
     allocatorInfo.instance = instance;
 
-    vmaCreateAllocator(&allocatorInfo, &this->allocator);
+    vmaCreateAllocator(&allocatorInfo, &this->m_allocator);
 }
 
 void star::Allocator::cleanupRender()
 {
-    if (!allocator)
+    if (!m_allocator)
         return;
 
 #ifndef NDEBUG
     // Check if anything is still alive
     VmaTotalStatistics totals{};
-    vmaCalculateStatistics(allocator, &totals);
+    vmaCalculateStatistics(m_allocator, &totals);
     const uint32_t liveAllocs = totals.total.statistics.allocationCount;
 
     if (liveAllocs > 0)
     {
         char *stats = nullptr;
-        vmaBuildStatsString(allocator, &stats, VK_TRUE);
+        vmaBuildStatsString(m_allocator, &stats, VK_TRUE);
         // Write to file (or your logger)
         std::ostringstream oss;
         oss << stats;
 
         star::core::logging::warning(oss.str());
-        vmaFreeStatsString(allocator, stats);
+        vmaFreeStatsString(m_allocator, stats);
     }
 
 #endif
 
-    vmaDestroyAllocator(allocator);
+    vmaDestroyAllocator(m_allocator);
 }

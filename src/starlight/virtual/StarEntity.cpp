@@ -8,18 +8,18 @@
 #include <cassert>
 
 star::StarEntity::StarEntity()
-    : rotationMat(glm::mat4(1.0f)), translationMat(glm::mat4(1.0f)), scaleMat(glm::mat4(1.0f))
+    : m_rotationMat(glm::mat4(1.0f)), m_translationMat(glm::mat4(1.0f)), m_scaleMat(glm::mat4(1.0f))
 {
 }
 
 star::StarEntity::StarEntity(const glm::vec3 &position)
-    : rotationMat(glm::mat4(1.0f)), translationMat(glm::mat4(1.0f)), scaleMat(glm::mat4(1.0f))
+    : m_rotationMat(glm::mat4(1.0f)), m_translationMat(glm::mat4(1.0f)), m_scaleMat(glm::mat4(1.0f))
 {
     this->setPosition(position);
 }
 
 star::StarEntity::StarEntity(const glm::vec3 &position, const glm::vec3 &scale)
-    : rotationMat(glm::mat4(1.0f)), translationMat(glm::mat4(1.0f)), scaleMat(glm::mat4(1.0f))
+    : m_rotationMat(glm::mat4(1.0f)), m_translationMat(glm::mat4(1.0f)), m_scaleMat(glm::mat4(1.0f))
 {
     this->setPosition(position);
     this->setScale(scale);
@@ -27,13 +27,13 @@ star::StarEntity::StarEntity(const glm::vec3 &position, const glm::vec3 &scale)
 
 star::StarEntity &star::StarEntity::setScale(const glm::vec3 &scale)
 {
-    scaleMat = glm::scale(glm::mat4(1.0f), scale);
+    m_scaleMat = glm::scale(glm::mat4(1.0f), scale);
     return *this;
 }
 
 glm::vec3 star::StarEntity::getScale() const
 {
-    glm::mat4 RS = rotationMat * scaleMat; // exclude translation
+    glm::mat4 RS = m_rotationMat * m_scaleMat; // exclude translation
     glm::vec3 col0 = glm::vec3(RS[0]);     // X basis (affected by scale)
     glm::vec3 col1 = glm::vec3(RS[1]);     // Y basis
     glm::vec3 col2 = glm::vec3(RS[2]);     // Z basis
@@ -42,16 +42,16 @@ glm::vec3 star::StarEntity::getScale() const
 
 star::StarEntity &star::StarEntity::setPosition(glm::vec3 newPosition)
 {
-    this->positionCoords = std::move(newPosition);
-    this->translationMat = glm::translate(glm::mat4(1.0f), newPosition);
+    this->m_positionCoords = std::move(newPosition);
+    this->m_translationMat = glm::translate(glm::mat4(1.0f), newPosition);
     return *this;
 }
 
 void star::StarEntity::moveRelative(const glm::vec3 &movement)
 {
     // need to update model matrix before applying further translations
-    this->positionCoords += movement;
-    this->translationMat = glm::translate(glm::mat4(1.0f), positionCoords);
+    this->m_positionCoords += movement;
+    this->m_translationMat = glm::translate(glm::mat4(1.0f), m_positionCoords);
 }
 
 void star::StarEntity::moveRelative(const glm::vec3 &movementDirection, const float &movementAmt)
@@ -62,8 +62,8 @@ void star::StarEntity::moveRelative(const glm::vec3 &movementDirection, const fl
 
     const glm::vec3 movement = glm::normalize(movementDirection) * movementAmt;
 
-    positionCoords += movement;
-    translationMat = glm::translate(glm::mat4(1.0f), positionCoords);
+    m_positionCoords += movement;
+    m_translationMat = glm::translate(glm::mat4(1.0f), m_positionCoords);
 }
 
 static inline void RefreshBasisFromMatrix(glm::mat4 &m, glm::vec3 &right, glm::vec3 &up, glm::vec3 &forward)
@@ -107,10 +107,10 @@ void star::StarEntity::rotateRelative(star::Type::Axis axis, const float &amt, b
     // might want to normalize vector
     rotationVector = glm::normalize(rotationVector);
     const auto R = glm::rotate(glm::mat4(1.0), radians, rotationVector);
-    rotationMat = rotationMat * R;
+    m_rotationMat = m_rotationMat * R;
 
     glm::vec3 right, up, forward;
-    RefreshBasisFromMatrix(rotationMat, right, up, forward);
+    RefreshBasisFromMatrix(m_rotationMat, right, up, forward);
 }
 
 star::StarEntity &star::StarEntity::setForwardVector(const glm::vec3 &newForward)
@@ -125,9 +125,9 @@ star::StarEntity &star::StarEntity::setForwardVector(const glm::vec3 &newForward
     glm::vec3 r = glm::normalize(glm::cross(u, f)); // was cross(f, u) — this is the key change
     u = glm::normalize(glm::cross(f, r));
 
-    rotationMat[0] = glm::vec4(r, 0.0f);
-    rotationMat[1] = glm::vec4(u, 0.0f);
-    rotationMat[2] = glm::vec4(f, 0.0f);
+    m_rotationMat[0] = glm::vec4(r, 0.0f);
+    m_rotationMat[1] = glm::vec4(u, 0.0f);
+    m_rotationMat[2] = glm::vec4(f, 0.0f);
 
     return *this;
 }
@@ -161,8 +161,8 @@ void star::StarEntity::rotateGlobal(Type::Axis axis, const float &amt, bool inDe
     }
 
     const glm::mat4 R = glm::rotate(glm::mat4(1.0f), radians, glm::normalize(rotationVector));
-    rotationMat = R * rotationMat;
+    m_rotationMat = R * m_rotationMat;
 
     glm::vec3 right, up, forward;
-    RefreshBasisFromMatrix(rotationMat, right, up, forward);
+    RefreshBasisFromMatrix(m_rotationMat, right, up, forward);
 }

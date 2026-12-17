@@ -42,7 +42,7 @@ Factory &Factory::setTargetCommandBuffer(Handle commandBuffer)
 
 Factory &Factory::setWaitPipelineStage(vk::PipelineStageFlags flags)
 {
-    m_flags = std::move(flags);
+    (void)flags;
     return *this;
 }
 

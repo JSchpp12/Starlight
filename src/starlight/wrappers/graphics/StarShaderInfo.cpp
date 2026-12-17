@@ -23,21 +23,21 @@ vk::DescriptorSet star::StarShaderInfo::ShaderInfoSet::getDescriptorSet(const Ha
         auto &ele = m_pendingBuildIndices.back();
         buildIndex(deviceID, ele);
         m_pendingBuildIndices.pop_back();
-        setNeedsRebuild = true;
+        m_setNeedsRebuild = true;
     }
 
-    if (this->setNeedsRebuild)
+    if (this->m_setNeedsRebuild)
     {
         rebuildSet();
     }
 
-    return *this->descriptorSet;
+    return *this->m_descriptorSet;
 }
 
 void star::StarShaderInfo::ShaderInfoSet::setNewResource(size_t index, ShaderInfo newInfo)
 {
     assert(index < slots.size() && "Binding index is outside the set layout's binding range");
-    assert(setLayout.getBindings().contains(static_cast<uint32_t>(index)) &&
+    assert(m_setLayout.getBindings().contains(static_cast<uint32_t>(index)) &&
            "Binding index is not declared by the set layout");
 
     m_pendingBuildIndices.emplace_back(static_cast<uint32_t>(index));
@@ -66,7 +66,7 @@ bool star::StarShaderInfo::ShaderInfoSet::hasAllRequiredResources() const
 
 void star::StarShaderInfo::ShaderInfoSet::buildIndex(const star::Handle &deviceID, size_t index)
 {
-    assert(this->descriptorWriter && "Dependencies must have been built first");
+    assert(this->m_descriptorWriter && "Dependencies must have been built first");
     assert(index < slots.size() && "Binding index is outside the set layout's binding range");
 
     if (!slots[index].has_value())
@@ -95,7 +95,7 @@ void star::StarShaderInfo::ShaderInfoSet::buildIndex(const star::Handle &deviceI
                 }
 
                 auto bufferInfo = vk::DescriptorBufferInfo{buffer->getVulkanBuffer(), 0, buffer->getBufferSize()};
-                this->descriptorWriter->writeBuffer(index, bufferInfo);
+                this->m_descriptorWriter->writeBuffer(index, bufferInfo);
             }
             else
             {
@@ -106,14 +106,14 @@ void star::StarShaderInfo::ShaderInfoSet::buildIndex(const star::Handle &deviceI
                 const auto &buffer = ManagerRenderResource::getBuffer(deviceID, info.handle.value());
 
                 auto bufferInfo = vk::DescriptorBufferInfo{buffer.getVulkanBuffer(), 0, buffer.getBufferSize()};
-                this->descriptorWriter->writeBuffer(index, bufferInfo);
+                this->m_descriptorWriter->writeBuffer(index, bufferInfo);
             }
         }
         else if (info.buffer.has_value())
         {
             auto bufferInfo = vk::DescriptorBufferInfo{info.buffer.value()->getVulkanBuffer(), 0,
                                                        info.buffer.value()->getBufferSize()};
-            this->descriptorWriter->writeBuffer(index, bufferInfo);
+            this->m_descriptorWriter->writeBuffer(index, bufferInfo);
         }
         else
         {
@@ -168,16 +168,16 @@ void star::StarShaderInfo::ShaderInfoSet::buildIndex(const star::Handle &deviceI
             return;
         }
 
-        this->descriptorWriter->writeImage(index, textureInfo);
+        this->m_descriptorWriter->writeImage(index, textureInfo);
     }
 }
 
 void star::StarShaderInfo::ShaderInfoSet::build(const star::Handle &deviceID)
 {
-    this->isBuilt = true;
+    this->m_isBuilt = true;
 
     StarDescriptorPool *pool = nullptr;
-    this->descriptorWriter = std::make_unique<StarDescriptorWriter>(this->device, this->setLayout, m_pool);
+    this->m_descriptorWriter = std::make_unique<StarDescriptorWriter>(this->m_device, this->m_setLayout, m_pool);
     for (size_t i = 0; i < this->slots.size(); i++)
     {
         buildIndex(deviceID, i);
@@ -186,18 +186,18 @@ void star::StarShaderInfo::ShaderInfoSet::build(const star::Handle &deviceID)
 
 void star::StarShaderInfo::ShaderInfoSet::rebuildSet()
 {
-    if (!this->descriptorWriter)
+    if (!this->m_descriptorWriter)
     {
-        this->descriptorWriter = std::make_unique<StarDescriptorWriter>(this->device, this->setLayout, m_pool);
+        this->m_descriptorWriter = std::make_unique<StarDescriptorWriter>(this->m_device, this->m_setLayout, m_pool);
     }
 
-    this->descriptorSet = std::make_shared<vk::DescriptorSet>(this->descriptorWriter->build());
-    this->setNeedsRebuild = false;
+    this->m_descriptorSet = std::make_shared<vk::DescriptorSet>(this->m_descriptorWriter->build());
+    this->m_setNeedsRebuild = false;
 }
 
 bool star::StarShaderInfo::isReady(uint8_t frameInFlight)
 {
-    for (const auto &set : this->shaderInfoSets[static_cast<size_t>(frameInFlight)])
+    for (const auto &set : this->m_shaderInfoSets[static_cast<size_t>(frameInFlight)])
     {
         for (const uint32_t binding : set->getBindings())
         {
@@ -246,10 +246,10 @@ bool star::StarShaderInfo::isReady(uint8_t frameInFlight)
 
 std::vector<vk::DescriptorSetLayout> star::StarShaderInfo::getDescriptorSetLayouts()
 {
-    std::vector<vk::DescriptorSetLayout> fLayouts = std::vector<vk::DescriptorSetLayout>(layouts.size());
+    std::vector<vk::DescriptorSetLayout> fLayouts = std::vector<vk::DescriptorSetLayout>(m_layouts.size());
     for (size_t i{0}; i < fLayouts.size(); i++)
     {
-        fLayouts[i] = layouts[i]->getDescriptorSetLayout();
+        fLayouts[i] = m_layouts[i]->getDescriptorSetLayout();
     }
 
     return fLayouts;
@@ -258,14 +258,14 @@ std::vector<vk::DescriptorSetLayout> star::StarShaderInfo::getDescriptorSetLayou
 bool star::StarShaderInfo::isSetLayoutCompatible(size_t setIndex, const StarShaderInfo &other,
                                                  size_t otherSetIndex) const
 {
-    assert(setIndex < layouts.size() && "setIndex out of range for this StarShaderInfo");
-    assert(otherSetIndex < other.layouts.size() && "otherSetIndex out of range for other StarShaderInfo");
-    return layouts[setIndex]->isCompatibleWith(*other.layouts[otherSetIndex]);
+    assert(setIndex < m_layouts.size() && "setIndex out of range for this StarShaderInfo");
+    assert(otherSetIndex < other.m_layouts.size() && "otherSetIndex out of range for other StarShaderInfo");
+    return m_layouts[setIndex]->isCompatibleWith(*other.m_layouts[otherSetIndex]);
 }
 
 void star::StarShaderInfo::cleanupRender(core::device::StarDevice &device)
 {
-    for (auto &set : this->layouts)
+    for (auto &set : this->m_layouts)
     {
         set->cleanupRender(device);
     }
@@ -273,18 +273,18 @@ void star::StarShaderInfo::cleanupRender(core::device::StarDevice &device)
 
 size_t star::StarShaderInfo::getNumDescriptorSets(uint8_t frameInFlight) const noexcept
 {
-    assert(static_cast<size_t>(frameInFlight) < shaderInfoSets.size() &&
+    assert(static_cast<size_t>(frameInFlight) < m_shaderInfoSets.size() &&
            "Requested frameInFlight is beyond size of createdSets");
-    return shaderInfoSets[static_cast<size_t>(frameInFlight)].size();
+    return m_shaderInfoSets[static_cast<size_t>(frameInFlight)].size();
 }
 
 void star::StarShaderInfo::getDescriptors(uint8_t frameInFlight, vk::DescriptorSet *data, size_t &numWritten) noexcept
 {
     assert(data != nullptr && "Data address to be written needs to be provided");
-    assert(static_cast<size_t>(frameInFlight) < shaderInfoSets.size() &&
+    assert(static_cast<size_t>(frameInFlight) < m_shaderInfoSets.size() &&
            "Requested frameInFlight is beyond sizwe of createdSets");
 
-    for (auto &set : this->shaderInfoSets[static_cast<size_t>(frameInFlight)])
+    for (auto &set : this->m_shaderInfoSets[static_cast<size_t>(frameInFlight)])
     {
         // Do not build or return a set until every layout binding has a resource slot.
         if (!set->hasAllRequiredResources())
@@ -340,9 +340,9 @@ void star::StarShaderInfo::getDescriptors(uint8_t frameInFlight, vk::DescriptorS
         }
     }
 
-    for (size_t i{0}; i < this->shaderInfoSets[frameInFlight].size(); i++)
+    for (size_t i{0}; i < this->m_shaderInfoSets[frameInFlight].size(); i++)
     {
-        auto &set = this->shaderInfoSets[frameInFlight][i];
+        auto &set = this->m_shaderInfoSets[frameInFlight][i];
         if (!set->hasAllRequiredResources())
             continue;
 
@@ -356,13 +356,13 @@ void star::StarShaderInfo::setNewResource(size_t setIndex, size_t bindingIndex, 
 {
     if (frameInFlightIndex.has_value())
     {
-        assert(frameInFlightIndex.value() < shaderInfoSets.size() && "FrameInFlight index is beyond size");
-        assert(setIndex < shaderInfoSets[frameInFlightIndex.value()].size() && "Set index is beyond size of sets");
-        shaderInfoSets[frameInFlightIndex.value()][setIndex]->setNewResource(bindingIndex, std::move(buffer));
+        assert(frameInFlightIndex.value() < m_shaderInfoSets.size() && "FrameInFlight index is beyond size");
+        assert(setIndex < m_shaderInfoSets[frameInFlightIndex.value()].size() && "Set index is beyond size of sets");
+        m_shaderInfoSets[frameInFlightIndex.value()][setIndex]->setNewResource(bindingIndex, std::move(buffer));
     }
     else
     {
-        for (auto &frame : shaderInfoSets)
+        for (auto &frame : m_shaderInfoSets)
         {
             assert(setIndex < frame.size() && "Set index is beyond size of sets");
             frame[setIndex]->setNewResource(bindingIndex, std::move(buffer));
@@ -375,13 +375,13 @@ void star::StarShaderInfo::setNewResource(size_t setIndex, size_t bindingIndex, 
 {
     if (frameInFlightIndex.has_value())
     {
-        assert(frameInFlightIndex.value() < shaderInfoSets.size() && "FrameInFlight index is beyond size");
-        assert(setIndex < shaderInfoSets[frameInFlightIndex.value()].size() && "Set index is beyond size of sets");
-        shaderInfoSets[frameInFlightIndex.value()][setIndex]->setNewResource(bindingIndex, std::move(texture));
+        assert(frameInFlightIndex.value() < m_shaderInfoSets.size() && "FrameInFlight index is beyond size");
+        assert(setIndex < m_shaderInfoSets[frameInFlightIndex.value()].size() && "Set index is beyond size of sets");
+        m_shaderInfoSets[frameInFlightIndex.value()][setIndex]->setNewResource(bindingIndex, std::move(texture));
     }
     else
     {
-        for (auto &frame : shaderInfoSets)
+        for (auto &frame : m_shaderInfoSets)
         {
             assert(setIndex < frame.size() && "Set index is beyond size of sets");
             frame[setIndex]->setNewResource(bindingIndex, std::move(texture));
@@ -391,7 +391,7 @@ void star::StarShaderInfo::setNewResource(size_t setIndex, size_t bindingIndex, 
 
 star::StarShaderInfo::Builder &star::StarShaderInfo::Builder::startSet()
 {
-    this->activeSet->push_back(std::make_shared<ShaderInfoSet>(
-        this->device, m_pool, *this->layouts[this->activeSet->size()], m_bufferManager, m_imageManager));
+    this->m_activeSet->push_back(std::make_shared<ShaderInfoSet>(
+        this->m_device, m_pool, *this->m_layouts[this->m_activeSet->size()], m_bufferManager, m_imageManager));
     return *this;
 }

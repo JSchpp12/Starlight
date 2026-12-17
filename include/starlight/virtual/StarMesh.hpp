@@ -56,36 +56,36 @@ class StarMesh
     }
     bool hasAdjacentVertsPacked() const
     {
-        return this->hasAdjacenciesPacked;
+        return this->m_hasAdjacenciesPacked;
     }
     bool isTriangular() const
     {
-        return this->triangular;
+        return this->m_triangular;
     }
     std::array<glm::vec3, 2> getBoundingBoxCoords() const
     {
-        return std::array<glm::vec3, 2>{this->aaboundingBoxBounds[0], this->aaboundingBoxBounds[1]};
+        return std::array<glm::vec3, 2>{this->m_aaboundingBoxBounds[0], this->m_aaboundingBoxBounds[1]};
     }
 
     uint32_t getNumVerts() const
     {
-        return this->numVerts;
+        return this->m_numVerts;
     }
     uint32_t getNumIndices() const
     {
-        return this->numInds;
+        return this->m_numInds;
     }
 
   protected:
     Handle m_deviceID;
-    Handle vertBuffer, indBuffer;
-    glm::vec3 aaboundingBoxBounds[2];
+    Handle m_vertBuffer, m_indBuffer;
+    glm::vec3 m_aaboundingBoxBounds[2];
     Handle m_materialHandle;
     /// @brief Resolved in prepRender from the device context; the material object is manager-owned.
     StarMaterial *m_material = nullptr;
-    uint32_t numVerts = 0, numInds = 0;
-    bool hasAdjacenciesPacked = false;
-    bool triangular = false;
-    bool isReady = false;
+    uint32_t m_numVerts = 0, m_numInds = 0;
+    bool m_hasAdjacenciesPacked = false;
+    bool m_triangular = false;
+    bool m_isReady = false;
 };
 } // namespace star

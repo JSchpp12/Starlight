@@ -10,7 +10,7 @@ class IndicesInfo : public Buffer
 {
   public:
     IndicesInfo(const uint32_t &graphicsQueueFamilyIndex, std::vector<uint32_t> indices)
-        : graphicsQueueFamilyIndex(graphicsQueueFamilyIndex), indices(indices)
+        : m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex), m_indices(indices)
     {
     }
 
@@ -22,7 +22,7 @@ class IndicesInfo : public Buffer
     void writeDataToStageBuffer(StarBuffers::Buffer &buffer) const override;
 
   protected:
-    const uint32_t graphicsQueueFamilyIndex;
-    const std::vector<uint32_t> indices;
+    const uint32_t m_graphicsQueueFamilyIndex;
+    const std::vector<uint32_t> m_indices;
 };
 } // namespace star::TransferRequest

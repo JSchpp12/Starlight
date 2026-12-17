@@ -8,9 +8,9 @@ std::unique_ptr<star::TransferRequest::Buffer> star::ManagerController::RenderRe
     createTransferRequest(star::core::device::DeviceContext &context, uint8_t frameInFlightIndex)
 {
     uint32_t numLights;
-    star::common::casts::SafeCast<size_t, uint32_t>(this->lights->size(), numLights);
+    star::common::casts::SafeCast<size_t, uint32_t>(this->m_lights->size(), numLights);
 
-    this->lastWriteNumLights[frameInFlightIndex] = numLights;
+    this->m_lastWriteNumLights[frameInFlightIndex] = numLights;
 
     return std::make_unique<TransferRequest::LightInfo>(
         numLights, core::helper::GetEngineDefaultQueue(
@@ -23,9 +23,9 @@ bool star::ManagerController::RenderResource::LightInfo::doesFrameInFlightDataNe
 {
     const size_t frameInFlightIndex = static_cast<size_t>(frameTracker.getCurrent().getFrameInFlightIndex());
 
-    assert(frameInFlightIndex < lastWriteNumLights.size() && "Not enough resources were created for this");
+    assert(frameInFlightIndex < m_lastWriteNumLights.size() && "Not enough resources were created for this");
 
-    if (lastWriteNumLights[frameInFlightIndex] != lights->size())
+    if (m_lastWriteNumLights[frameInFlightIndex] != m_lights->size())
     {
         return true;
     }

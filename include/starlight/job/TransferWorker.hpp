@@ -81,27 +81,27 @@ class TransferManagerThread
 
         void setInProcessDeps(std::unique_ptr<StarBuffers::Buffer> nInProcessTransferSrcBuffer)
         {
-            this->inProcessTransferSrcBuffer = std::move(nInProcessTransferSrcBuffer);
+            this->m_inProcessTransferSrcBuffer = std::move(nInProcessTransferSrcBuffer);
         }
 
         void markAsAvailable(vk::Device device)
         {
-            if (inProcessTransferSrcBuffer)
+            if (m_inProcessTransferSrcBuffer)
             {
-                inProcessTransferSrcBuffer->cleanupRender(device);
+                m_inProcessTransferSrcBuffer->cleanupRender(device);
             }
 
-            this->inProcessTransferSrcBuffer.reset();
-            this->inProcessTransferSrcBuffer = nullptr;
+            this->m_inProcessTransferSrcBuffer.reset();
+            this->m_inProcessTransferSrcBuffer = nullptr;
         }
 
         bool isMarkedAsAvailable() const
         {
-            return this->inProcessTransferSrcBuffer == nullptr;
+            return this->m_inProcessTransferSrcBuffer == nullptr;
         }
 
       private:
-        std::unique_ptr<StarBuffers::Buffer> inProcessTransferSrcBuffer = nullptr;
+        std::unique_ptr<StarBuffers::Buffer> m_inProcessTransferSrcBuffer = nullptr;
     };
 
     /// @brief Create the buffer described by a buffer transfer request and publish it to its destination.

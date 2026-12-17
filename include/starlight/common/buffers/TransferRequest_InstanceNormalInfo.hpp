@@ -12,13 +12,13 @@ class InstanceNormalInfo : public Buffer
   public:
     InstanceNormalInfo(const std::vector<StarEntity> &objectInstances, const uint32_t &graphicsQueueFamilyIndex,
                        const vk::DeviceSize &minUniformBufferOffsetAlignment)
-        : graphicsQueueFamilyIndex(graphicsQueueFamilyIndex),
-          minUniformBufferOffsetAlignment(minUniformBufferOffsetAlignment),
-          normalMatrixInfo(std::vector<glm::mat4>(objectInstances.size()))
+        : m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex),
+          m_minUniformBufferOffsetAlignment(minUniformBufferOffsetAlignment),
+          m_normalMatrixInfo(std::vector<glm::mat4>(objectInstances.size()))
     {
         for (size_t i = 0; i < objectInstances.size(); i++)
         {
-            normalMatrixInfo[i] = objectInstances[i].getDisplayMatrix();
+            m_normalMatrixInfo[i] = objectInstances[i].getDisplayMatrix();
         }
     }
 
@@ -30,8 +30,8 @@ class InstanceNormalInfo : public Buffer
     void writeDataToStageBuffer(StarBuffers::Buffer &buffer) const override;
 
   protected:
-    const uint32_t graphicsQueueFamilyIndex;
-    const vk::DeviceSize minUniformBufferOffsetAlignment;
-    std::vector<glm::mat4> normalMatrixInfo = std::vector<glm::mat4>();
+    const uint32_t m_graphicsQueueFamilyIndex;
+    const vk::DeviceSize m_minUniformBufferOffsetAlignment;
+    std::vector<glm::mat4> m_normalMatrixInfo = std::vector<glm::mat4>();
 };
 } // namespace star::TransferRequest
