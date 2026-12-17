@@ -22,11 +22,10 @@ static_assert(star::core::condition::PolledCondition<star::core::condition::Read
 
 TEST(ReadinessCondition, EmptyConditionIsReady)
 {
-    EXPECT_EQ(star::core::condition::EvaluateReadiness(star::core::condition::ReadinessCondition{},
-                                                       std::chrono::steady_clock::now()),
+    EXPECT_EQ(star::core::condition::ReadinessCondition{}.waitForReady(),
               star::core::condition::ConditionState::Ready);
-    EXPECT_TRUE(star::core::condition::WaitForReadiness(star::core::condition::ReadinessCondition{},
-                                                        std::chrono::milliseconds(1)));
+    EXPECT_EQ(star::core::condition::ReadinessCondition{}.waitForReady(std::chrono::milliseconds(1)),
+              star::core::condition::ConditionState::Ready);
 }
 
 TEST(ReadinessCondition, MissingManagersFail)
@@ -51,7 +50,8 @@ TEST(ReadinessCondition, ConditionAndWaitReportFailure)
     const star::core::condition::ReadinessCondition condition{handle, star::core::condition::PipelineReadiness{}};
 
     EXPECT_EQ(condition.check(), star::core::condition::ConditionState::Failed);
-    EXPECT_FALSE(star::core::condition::WaitForReadiness(condition, std::chrono::milliseconds(1)));
+    EXPECT_EQ(condition.waitForReady(std::chrono::milliseconds(1)),
+              star::core::condition::ConditionState::Failed);
 }
 
 TEST(ReadinessCondition, DeduplicatesByOwnerAndReportsFailures)
@@ -183,4 +183,19 @@ TEST(RecordingReadinessGate, FailurePolicyErrorThrows)
                      star::core::condition::ConditionPolicy{.failure = star::core::condition::FailurePolicy::Error});
 
     EXPECT_THROW(container.evaluate(), star::core::RuntimeError);
+}
+
+TEST(ReadinessCondition, WaitForReadyTimesOutOnPendingShader)
+{
+    star::core::device::manager::Shader shaderManager;
+    auto promise = std::promise<star::job::tasks::compile_shader::CompileResult>{};
+    star::core::device::manager::ShaderRecord record;
+    record.compiled.emplace(star::core::device::manager::ShaderCompileFuture{promise.get_future()});
+    const auto handle = shaderManager.getRecords().insert(std::move(record));
+
+    star::core::condition::ReadinessCondition condition{
+        handle, star::core::condition::ShaderReadiness{&shaderManager}};
+
+    EXPECT_EQ(condition.waitForReady(std::chrono::milliseconds(1)),
+              star::core::condition::ConditionState::Pending);
 }

@@ -178,7 +178,7 @@ void MaterialService::onMakeMaterial(command::material::MakeMaterial &cmd)
     }
 
     if (prepareSucceeded && !cmd.conditions.empty() &&
-        !star::core::condition::WaitForReadiness(cmd.conditions, kInitialGateTimeout))
+        cmd.conditions.waitForReady(kInitialGateTimeout) != star::core::condition::ConditionState::Ready)
     {
         // The initial material has no previous resource to keep, and MakeMaterial's reply has no failure channel.
         STAR_THROW("MaterialService: initial material readiness gate failed; aborting");

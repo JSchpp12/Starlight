@@ -50,6 +50,9 @@ struct PipelineRecord
     /// @brief Block until the build worker publishes, then resolve.
     void waitForReady() const;
 
+    /// @brief Bounded form of waitForReady(); returns false when the deadline expires first.
+    bool waitForReadyUntil(std::chrono::steady_clock::time_point deadline) const;
+
     void cleanupRender(core::device::StarDevice &device);
 
     PipelineRequest request = PipelineRequest();

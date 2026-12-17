@@ -10,6 +10,7 @@
 #include "starlight/core/helper/readiness_condition/ReadinessConditionHelpers.hpp"
 
 #include <chrono>
+#include <optional>
 #include <thread>
 #include <type_traits>
 #include <utility>
@@ -17,36 +18,36 @@
 namespace star::core::condition
 {
 
-static void WaitForProbe(const Handle &resource, const ReadinessVariant &readiness)
+static bool WaitForProbe(const Handle &resource, const ReadinessVariant &readiness,
+                         std::optional<std::chrono::steady_clock::time_point> deadline)
 {
-    std::visit(
-        [&resource](const auto &probe) {
+    return std::visit(
+        [&resource, deadline](const auto &probe) -> bool {
             using Probe = std::decay_t<decltype(probe)>;
-            if constexpr (std::is_same_v<Probe, ImageReadiness>)
+            if constexpr (std::is_same_v<Probe, ImageReadiness> || std::is_same_v<Probe, BufferReadiness> ||
+                          std::is_same_v<Probe, ShaderReadiness>)
             {
-                if (probe.manager != nullptr)
-                    probe.manager->waitForReady(resource);
-            }
-            else if constexpr (std::is_same_v<Probe, BufferReadiness>)
-            {
-                if (probe.manager != nullptr)
-                    probe.manager->waitForReady(resource);
+                if (probe.manager == nullptr)
+                    return true;
+                if (deadline.has_value())
+                    return probe.manager->waitForReadyUntil(resource, *deadline);
+                probe.manager->waitForReady(resource);
+                return true;
             }
             else if constexpr (std::is_same_v<Probe, RenderResourceBufferReadiness>)
             {
-                if (probe.deviceID.isInitialized())
-                    ManagerRenderResource::waitForReady(probe.deviceID, resource);
-            }
-            else if constexpr (std::is_same_v<Probe, ShaderReadiness>)
-            {
-                if (probe.manager != nullptr)
-                    probe.manager->waitForReady(resource);
+                if (!probe.deviceID.isInitialized())
+                    return true;
+                if (deadline.has_value())
+                    return ManagerRenderResource::waitForReadyUntil(probe.deviceID, resource, *deadline);
+                ManagerRenderResource::waitForReady(probe.deviceID, resource);
+                return true;
             }
             else
             {
                 // Pipeline builds are queued from the main-thread completion path.
                 if (probe.manager == nullptr || probe.context == nullptr)
-                    return;
+                    return true;
 
                 // Check complete while waiting instead of calling Pipeline::waitForReady(), which would wait on a
                 // future that may never be queued.
@@ -54,14 +55,25 @@ static void WaitForProbe(const Handle &resource, const ReadinessVariant &readine
                 {
                     probe.context->manualTriggerOfCheckForMessages();
                     if (probe.check(resource) != ConditionState::Pending)
-                        return;
-                    std::this_thread::sleep_for(std::chrono::microseconds(100));
+                        return true;
+
+                    const auto now = std::chrono::steady_clock::now();
+                    if (deadline.has_value() && now >= *deadline)
+                        return false;
+
+                    auto waitFor = std::chrono::microseconds(100);
+                    if (deadline.has_value())
+                    {
+                        const auto remaining = std::chrono::duration_cast<std::chrono::microseconds>(*deadline - now);
+                        if (remaining < waitFor)
+                            waitFor = remaining;
+                    }
+                    std::this_thread::sleep_for(waitFor);
                 }
             }
         },
         readiness);
 }
-
 ConditionState ImageReadiness::check(const Handle &resource) const
 {
     if (manager == nullptr)
@@ -209,40 +221,21 @@ ConditionState ReadinessCondition::check() const
     return pending ? ConditionState::Pending : ConditionState::Ready;
 }
 
-void ReadinessCondition::waitForReady()
+ConditionState ReadinessCondition::waitForReady(std::optional<std::chrono::milliseconds> timeout)
 {
+    std::optional<std::chrono::steady_clock::time_point> deadline{std::nullopt};
+    if (timeout.has_value())
+        deadline = std::chrono::steady_clock::now() + *timeout;
+
     for (const auto &[owner, readiness] : m_readinessByOwner)
     {
-        if (TryCheckReadiness(owner, readiness) == ConditionState::Pending)
-            WaitForProbe(owner, readiness);
-    }
-}
+        if (TryCheckReadiness(owner, readiness) != ConditionState::Pending)
+            continue;
 
-ConditionState EvaluateReadiness(const ReadinessCondition &condition, std::chrono::steady_clock::time_point deadline)
-{
-    while (true)
-    {
-        const ConditionState state = condition.check();
-        if (state == ConditionState::Failed)
-            return ConditionState::Failed;
-        if (state == ConditionState::Ready)
-            return ConditionState::Ready;
-
-        if (std::chrono::steady_clock::now() >= deadline)
+        if (!WaitForProbe(owner, readiness, deadline))
             return ConditionState::Pending;
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
-}
 
-bool WaitForReadiness(const ReadinessCondition &condition, std::chrono::milliseconds timeout)
-{
-    const ConditionState state = EvaluateReadiness(condition, std::chrono::steady_clock::now() + timeout);
-    if (state == ConditionState::Ready)
-        return true;
-
-    core::logging::warning("Readiness wait did not complete for ", condition.count(),
-                           " condition(s); state=", state == ConditionState::Failed ? "failed" : "pending");
-    return false;
+    return check();
 }
 } // namespace star::core::condition

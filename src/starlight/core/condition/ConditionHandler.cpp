@@ -21,18 +21,18 @@ ConditionResolution resolve(ReadinessCondition &condition, ConditionPolicy polic
 
     if (hadPending && policy.pending == PendingPolicy::WaitForReady)
     {
-        bool waitFailed = false;
+        ConditionState waitState = ConditionState::Failed;
         try
         {
-            condition.waitForReady();
+            waitState = condition.waitForReady();
         }
         catch (...)
         {
             // A wait failure is reported as a failed readiness condition.
-            waitFailed = true;
+            waitState = ConditionState::Failed;
         }
 
-        if (waitFailed)
+        if (waitState == ConditionState::Failed)
         {
             ConditionStateReport failureReport{};
             failureReport.failed = attemptReport.failed;
@@ -48,6 +48,8 @@ ConditionResolution resolve(ReadinessCondition &condition, ConditionPolicy polic
         }
         else
         {
+            // Ready, or Pending when the wait could not resolve every owner: re-evaluate to refresh the report,
+            // retire resolved owners, and retain any still-pending ones.
             ConditionStateReport postWaitReport{};
             postWaitReport.failed = attemptReport.failed;
             postWaitReport.failedCount = attemptReport.failedCount;

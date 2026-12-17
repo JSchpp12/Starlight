@@ -7,6 +7,8 @@
 #include "starlight/command/transfer/SubmitTransferTask.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <thread>
 
 std::unordered_map<star::Handle, star::core::device::StarDevice *, star::HandleHash>
     star::ManagerRenderResource::devices;
@@ -175,6 +177,29 @@ void star::ManagerRenderResource::waitForReady(const Handle &deviceID, const Han
     {
         fence->wait(false);
     }
+}
+
+bool star::ManagerRenderResource::waitForReadyUntil(const Handle &deviceID, const Handle &handle,
+                                                     std::chrono::steady_clock::time_point deadline)
+{
+    assert(deviceID.getType() ==
+           common::HandleTypeRegistry::instance().getType(common::special_types::DeviceTypeName).value());
+
+    if (handle.getType() !=
+        common::HandleTypeRegistry::instance().getTypeGuaranteedExist(common::special_types::BufferTypeName))
+        STAR_THROW("Invalid handle type");
+
+    auto *fence = &bufferStorage.at(deviceID)->get(handle).cpuWorkDoneByTransferThread;
+    assert(fence != nullptr && "Fence not valid or found");
+
+    // boost::atomic::wait has no timed variant; poll the publication flag until the deadline.
+    while (!fence->load())
+    {
+        if (std::chrono::steady_clock::now() >= deadline)
+            return false;
+        std::this_thread::sleep_for(std::chrono::microseconds(100));
+    }
+    return true;
 }
 
 star::StarBuffers::Buffer &star::ManagerRenderResource::getBuffer(const Handle &deviceID, const star::Handle &handle)

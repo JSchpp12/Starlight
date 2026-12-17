@@ -8,7 +8,9 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <variant>
+
 
 namespace star::core::device
 {
@@ -115,17 +117,12 @@ class ReadinessCondition
     /// @brief Aggregate state over every registered owner: Failed if any failed, Pending if any pending, else Ready.
     [[nodiscard]] ConditionState check() const;
 
-    /// @brief Block until every pending owner becomes ready or failed using each resource's native wait primitive.
-    void waitForReady();
+    /// @brief Block until every pending owner resolves, or until @p timeout elapses when supplied.
+    /// @return Ready when all owners are ready, Failed when any owner failed, or Pending on timeout.
+    [[nodiscard]] ConditionState waitForReady(std::optional<std::chrono::milliseconds> timeout = std::nullopt);
 
   private:
     ReadinessMap m_readinessByOwner;
 };
 
-/// @brief Poll a condition until it is Ready, fails, or the deadline passes.
-[[nodiscard]] ConditionState EvaluateReadiness(const ReadinessCondition &condition,
-                                               std::chrono::steady_clock::time_point deadline);
-
-/// @brief Blocking convenience: true only when the condition becomes ready before the timeout.
-[[nodiscard]] bool WaitForReadiness(const ReadinessCondition &condition, std::chrono::milliseconds timeout);
 } // namespace star::core::condition

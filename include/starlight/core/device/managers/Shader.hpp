@@ -33,6 +33,13 @@ struct ShaderCompileFuture
             future.wait();
     }
 
+    bool waitUntil(std::chrono::steady_clock::time_point deadline) const
+    {
+        if (!future.valid())
+            return true;
+        return future.wait_until(deadline) == std::future_status::ready;
+    }
+
     [[nodiscard]] job::tasks::compile_shader::CompileResult take() noexcept;
 };
 
@@ -59,6 +66,9 @@ struct ShaderRecord
 
     /// @brief Block until the compile worker publishes, then resolve.
     void waitForReady() const;
+
+    /// @brief Bounded form of waitForReady(); returns false when the deadline expires first.
+    bool waitForReadyUntil(std::chrono::steady_clock::time_point deadline) const;
 
     void cleanupRender(core::device::StarDevice &device);
 

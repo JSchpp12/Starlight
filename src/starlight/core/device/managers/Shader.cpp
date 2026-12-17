@@ -69,6 +69,16 @@ void ShaderRecord::waitForReady() const
     resolve();
 }
 
+bool ShaderRecord::waitForReadyUntil(std::chrono::steady_clock::time_point deadline) const
+{
+    if (!compiled.has_value())
+        return true;
+    if (!compiled->waitUntil(deadline))
+        return false;
+    resolve();
+    return true;
+}
+
 void ShaderRecord::cleanupRender(core::device::StarDevice &device)
 {
     if (compiled.has_value())

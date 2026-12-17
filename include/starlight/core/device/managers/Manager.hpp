@@ -63,6 +63,13 @@ template <typename TResource> class PendingResource
             m_future.wait();
     }
 
+    bool waitUntil(std::chrono::steady_clock::time_point deadline) const
+    {
+        if (!m_future.valid())
+            return true;
+        return m_future.wait_until(deadline) == std::future_status::ready;
+    }
+
     /// @brief Consume the published result. Never throws: a producer destroyed without publishing is reported as an
     /// unexpected so the caller can fail soft instead of waiting forever.
     Result take() noexcept
@@ -102,6 +109,10 @@ concept RecordExposesReadiness = requires(const T &record) {
 template <typename T>
 concept RecordExposesWaitForReady = requires(const T &record) {
     { record.waitForReady() } -> std::same_as<void>;
+};
+template <typename T>
+concept RecordExposesWaitForReadyUntil = requires(const T &record, std::chrono::steady_clock::time_point deadline) {
+    { record.waitForReadyUntil(deadline) } -> std::same_as<bool>;
 };
 
 /// @brief A manager record that may be published asynchronously.
@@ -154,6 +165,17 @@ template <typename TRecord, ResourceTypeNameProvider TResourceTypeName, typename
     {
         if (m_pending.has_value())
             m_pending->wait();
+    }
+
+    /// @brief Bounded wait for a pending producer; resolves the slot when publication wins the race.
+    bool waitUntil(std::chrono::steady_clock::time_point deadline) const
+    {
+        if (!m_pending.has_value())
+            return true;
+        if (!m_pending->waitUntil(deadline))
+            return false;
+        resolve();
+        return true;
     }
 
     TRecord *get() noexcept
@@ -348,6 +370,22 @@ class Manager : public ManagerBase<TRecord, TResourceRequest>
             if (record != nullptr)
                 record->waitForReady();
         }
+    }
+
+    /// @brief Bounded form of waitForReady(). Returns false if the deadline expires before publication.
+    bool waitForReadyUntil(const Handle &handle, std::chrono::steady_clock::time_point deadline)
+    {
+        auto &slot = m_records.get(handle);
+        if (!slot.waitUntil(deadline))
+            return false;
+
+        TRecord *record = slot.get();
+        if constexpr (RecordExposesWaitForReadyUntil<TRecord>)
+        {
+            if (record != nullptr && !record->waitForReadyUntil(deadline))
+                return false;
+        }
+        return true;
     }
 
     auto &getRecords()

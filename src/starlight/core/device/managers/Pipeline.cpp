@@ -27,6 +27,16 @@ void PipelineRecord::waitForReady() const
     resolve();
 }
 
+bool PipelineRecord::waitForReadyUntil(std::chrono::steady_clock::time_point deadline) const
+{
+    if (!pending.has_value())
+        return true;
+    if (!pending->waitUntil(deadline))
+        return false;
+    resolve();
+    return true;
+}
+
 void PipelineRecord::cleanupRender(core::device::StarDevice &device)
 {
     if (pending.has_value())

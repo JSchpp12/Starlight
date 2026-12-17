@@ -11,6 +11,7 @@
 #include "starlight/core/CommandBus.hpp"
 
 #include <boost/atomic.hpp>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -102,6 +103,10 @@ class ManagerRenderResource
     static bool isPending(const Handle &deviceID, const Handle &handle);
 
     static void waitForReady(const Handle &deviceID, const Handle &handle);
+
+    /// @brief Bounded form of waitForReady(); returns false when the deadline expires first.
+    static bool waitForReadyUntil(const Handle &deviceID, const Handle &handle,
+                                  std::chrono::steady_clock::time_point deadline);
 
     static StarBuffers::Buffer &getBuffer(const Handle &deviceID, const Handle &handle);
 
