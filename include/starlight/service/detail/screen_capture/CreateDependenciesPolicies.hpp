@@ -12,7 +12,7 @@ namespace star::service::detail::screen_capture
 struct DefaultCreatePolicy
 {
     virtual std::vector<StarBuffers::Buffer> createHostVisibleBuffers(core::device::StarDevice &device,
-                                                                      const uint8_t &numFramesInFlight,
+                                                                      uint8_t numFramesInFlight,
                                                                       const vk::Extent2D &renderingResolution,
                                                                       const vk::DeviceSize &bufferSize);
 

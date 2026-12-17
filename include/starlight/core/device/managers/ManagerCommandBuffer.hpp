@@ -51,7 +51,7 @@ class ManagerCommandBuffer
     };
 
     ManagerCommandBuffer(StarDevice &device, core::device::manager::Queue &queueManager,
-                         const uint8_t &numFramesInFlight,
+                         uint8_t numFramesInFlight,
                          const absl::flat_hash_map<star::Queue_Type, Handle> &queuesToUse, Semaphore *semaphoreManager);
 
     void init(core::device::manager::Queue &queueManager);

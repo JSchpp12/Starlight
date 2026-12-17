@@ -17,7 +17,7 @@ DescriptorPool::DescriptorPool()
 {
 }
 
-void DescriptorPool::init(const uint8_t &numFramesInFlight, device::StarDevice *device, common::EventBus &eventBus)
+void DescriptorPool::init(uint8_t numFramesInFlight, device::StarDevice *device, common::EventBus &eventBus)
 {
     init(device);
 

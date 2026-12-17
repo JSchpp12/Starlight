@@ -101,8 +101,8 @@ void FrameInFlightControllerService::initListeners(common::EventBus &eventBus)
 uint8_t FrameInFlightControllerService::incrementNextFrameInFlight(
     const common::FrameTracker &frameTracker) const noexcept
 {
-    const uint8_t &max = frameTracker.getSetup().getNumFramesInFlight();
-    const uint8_t &current = frameTracker.getCurrent().getFrameInFlightIndex();
+    const uint8_t max = frameTracker.getSetup().getNumFramesInFlight();
+    const uint8_t current = frameTracker.getCurrent().getFrameInFlightIndex();
 
     return (current + 1) % max;
 }

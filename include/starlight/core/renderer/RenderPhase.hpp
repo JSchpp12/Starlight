@@ -92,7 +92,7 @@ class RenderPhase
         return std::nullopt;
     }
 
-    void updateRenderingGroups(core::device::DeviceContext &context, const uint8_t &frameInFlightIndex);
+    void updateRenderingGroups(core::device::DeviceContext &context, uint8_t frameInFlightIndex);
     virtual void updateDependentData(core::device::DeviceContext &context);
 
     std::vector<StarRenderGroup> m_renderGroups;

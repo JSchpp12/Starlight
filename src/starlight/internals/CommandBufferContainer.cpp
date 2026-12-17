@@ -13,7 +13,7 @@
 #include <string>
 #include <utility>
 
-star::CommandBufferContainer::CommandBufferContainer(core::device::StarDevice &device, const uint8_t &numImagesInFlight)
+star::CommandBufferContainer::CommandBufferContainer(core::device::StarDevice &device, uint8_t numImagesInFlight)
     : m_bufferGroupsWithSubOrders({std::make_pair(star::Command_Buffer_Order::before_render_pass, std::vector<Handle>(5)),
                                  std::make_pair(star::Command_Buffer_Order::main_render_pass, std::vector<Handle>(5)),
                                  std::make_pair(star::Command_Buffer_Order::after_render_pass, std::vector<Handle>(5)),

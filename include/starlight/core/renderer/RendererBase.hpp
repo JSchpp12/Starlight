@@ -71,7 +71,7 @@ class RendererBase
     core::device::manager::ManagerCommandBuffer *m_commandBuffers = nullptr;
     std::optional<core::graphics::RecordingSubmissionInfo> m_recordingInfo;
 
-    void updateRenderingGroups(core::device::DeviceContext &context, const uint8_t &frameInFlightIndex);
+    void updateRenderingGroups(core::device::DeviceContext &context, uint8_t frameInFlightIndex);
 
     static std::vector<StarRenderGroup> CreateRenderingGroups(core::device::DeviceContext &context,
                                                               std::vector<std::shared_ptr<StarObject>> objects);

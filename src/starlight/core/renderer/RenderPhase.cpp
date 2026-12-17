@@ -106,7 +106,7 @@ void RenderPhase::frameUpdate(common::IDeviceContext &context)
     }
 }
 
-void RenderPhase::updateRenderingGroups(core::device::DeviceContext &context, const uint8_t &frameInFlightIndex)
+void RenderPhase::updateRenderingGroups(core::device::DeviceContext &context, uint8_t frameInFlightIndex)
 {
     const auto &transferSyncInfoToUse = GetTransferRequestSyncToPreviousDraw(m_commandBuffer, context.getCmdBus());
 

@@ -9,14 +9,14 @@
 // class CaptureCapableRenderer : public DefaultRenderer
 // {
 //   public:
-//     CaptureCapableRenderer(core::device::DeviceContext &context, const uint8_t &numFramesInFlight,
+//     CaptureCapableRenderer(core::device::DeviceContext &context, uint8_t numFramesInFlight,
 //                            std::shared_ptr<std::vector<Light>> lights, std::shared_ptr<StarCamera> camera,
 //                            std::vector<std::shared_ptr<StarObject>> objects)
 //         : DefaultRenderer(context, numFramesInFlight, std::move(lights), std::move(camera), std::move(objects))
 //     {
 //     }
 
-//     CaptureCapableRenderer(core::device::DeviceContext &context, const uint8_t &numFramesInFlight,
+//     CaptureCapableRenderer(core::device::DeviceContext &context, uint8_t numFramesInFlight,
 //                            std::vector<std::shared_ptr<StarObject>> objects,
 //                            std::shared_ptr<ManagerController::RenderResource::Buffer> lightData,
 //                            std::shared_ptr<ManagerController::RenderResource::Buffer> lightListData,
@@ -26,11 +26,11 @@
 
 //     virtual ~CaptureCapableRenderer() = default;
 
-//     virtual void prepRender(core::device::DeviceContext &context, const uint8_t &numFramesInFlight) override;
+//     virtual void prepRender(core::device::DeviceContext &context, uint8_t numFramesInFlight) override;
 
 //     virtual void cleanupRender(core::device::DeviceContext &context);
 
-//     virtual void frameUpdate(core::device::DeviceContext &context, const uint8_t &frameInFlightIndex) override;
+//     virtual void frameUpdate(core::device::DeviceContext &context, uint8_t frameInFlightIndex) override;
 
 //     void triggerCapture(std::string_view imageName);
 

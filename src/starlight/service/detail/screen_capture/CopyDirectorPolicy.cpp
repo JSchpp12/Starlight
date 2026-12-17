@@ -117,7 +117,7 @@ void DefaultCopyPolicy::registerWithCommandBufferManager()
     DeclarePassWithManager(*m_deviceInfo->cmdBus, m_copyCmds.getCommandBuffer(), queue);
 }
 
-void DefaultCopyPolicy::SemaphoreInfo::init(const uint8_t &numFramesInFlight)
+void DefaultCopyPolicy::SemaphoreInfo::init(uint8_t numFramesInFlight)
 {
     handles.resize(numFramesInFlight);
     raws.resize(numFramesInFlight);
@@ -143,7 +143,7 @@ void DefaultCopyPolicy::SemaphoreInfo::registerSemaphoreWithManagerAtIndex(
     raws[index] = &static_cast<core::device::manager::SemaphoreRecord *>(r)->semaphore;
 }
 
-void DefaultCopyPolicy::initSemaphores(const uint8_t &numFramesInFlight)
+void DefaultCopyPolicy::initSemaphores(uint8_t numFramesInFlight)
 {
     m_binaryInfo.init(numFramesInFlight);
     m_timelineInfo.init(numFramesInFlight);

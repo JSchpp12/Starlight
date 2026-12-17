@@ -15,7 +15,7 @@ std::stack<star::Handle> star::core::device::manager::ManagerCommandBuffer::m_dy
     std::stack<star::Handle>();
 
 star::core::device::manager::ManagerCommandBuffer::ManagerCommandBuffer(
-    StarDevice &device, core::device::manager::Queue &queueManager, const uint8_t &numFramesInFlight,
+    StarDevice &device, core::device::manager::Queue &queueManager, uint8_t numFramesInFlight,
     const absl::flat_hash_map<star::Queue_Type, Handle> &queuesToUse, Semaphore *semaphoreManager)
     : m_numFramesInFlight(numFramesInFlight), m_buffers(device, numFramesInFlight), m_semaphoreManager(semaphoreManager)
 {

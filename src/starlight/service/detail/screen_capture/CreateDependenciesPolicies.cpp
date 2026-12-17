@@ -10,7 +10,7 @@ namespace star::service::detail::screen_capture
 {
 
 std::vector<star::StarBuffers::Buffer> DefaultCreatePolicy::createHostVisibleBuffers(
-    core::device::StarDevice &device, const uint8_t &numFramesInFlight, const vk::Extent2D &renderingResolution,
+    core::device::StarDevice &device, uint8_t numFramesInFlight, const vk::Extent2D &renderingResolution,
     const vk::DeviceSize &bufferSize)
 {
     auto buffers = std::vector<StarBuffers::Buffer>(numFramesInFlight);

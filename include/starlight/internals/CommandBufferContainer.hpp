@@ -139,7 +139,7 @@ class CommandBufferContainer
                                           vk::Semaphore beforeSemaphore = VK_NULL_HANDLE);
     };
 
-    CommandBufferContainer(core::device::StarDevice &device, const uint8_t &numImagesInFlight);
+    CommandBufferContainer(core::device::StarDevice &device, uint8_t numImagesInFlight);
 
     /// @brief Resolve every registered one-time wait for the coming submissions.
     /// @details Called by ManagerCommandBuffer each frame before any buffer is submitted.

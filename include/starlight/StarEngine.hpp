@@ -28,7 +28,7 @@ namespace star
 template <typename T>
 concept InitLike =
     requires(T init, std::string appName, core::RenderingInstance &instance, core::device::StarDevice &device,
-             const uint8_t &numFramesInFlight, std::set<Rendering_Device_Features> &deviceFeatures) {
+             uint8_t numFramesInFlight, std::set<Rendering_Device_Features> &deviceFeatures) {
         { init.createRenderingInstance(appName) } -> std::same_as<core::RenderingInstance>;
         { init.createNewDevice(instance, deviceFeatures) } -> std::same_as<core::device::StarDevice>;
         { init.init(numFramesInFlight) } -> std::same_as<void>;

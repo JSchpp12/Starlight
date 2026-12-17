@@ -17,7 +17,7 @@ class SystemContext
 
     Handle registerDevice(core::device::DeviceContext context);
 
-    void prepareForNextFrame(const uint8_t &mainRendererFrameInFlightIndex);
+    void prepareForNextFrame(uint8_t mainRendererFrameInFlightIndex);
 
     device::DeviceContext &getContext(const Handle &handle)
     {

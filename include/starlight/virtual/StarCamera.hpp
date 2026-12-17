@@ -31,7 +31,7 @@ class StarCamera : public StarEntity
                const float &nearClippingPlaneDistance, const float &farClippingPlaneDistance);
     virtual ~StarCamera() = default;
 
-    virtual void frameUpdate(core::device::DeviceContext &context, const uint8_t &frameInFlightIndex) {};
+    virtual void frameUpdate(core::device::DeviceContext &context, uint8_t frameInFlightIndex) {};
     glm::mat4 getViewMatrix() const;
     glm::mat4 getProjectionMatrix(ProjectionType projType = ProjectionType::perspective) const;
 
