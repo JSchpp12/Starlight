@@ -29,9 +29,10 @@ class StarMaterial
     int shinyCoefficient = 1;
 
     StarMaterial(glm::vec4 surfaceColor, glm::vec4 highlightColor, glm::vec4 ambient, glm::vec4 diffuse,
-                 glm::vec4 specular, int shiny)
+                 glm::vec4 specular, int shiny,
+                 vk::PipelineBindPoint pipelineBindPoint = vk::PipelineBindPoint::eGraphics)
         : surfaceColor(surfaceColor), highlightColor(highlightColor), ambient(ambient), diffuse(diffuse),
-          specular(specular), shinyCoefficient(shiny) {};
+          specular(specular), shinyCoefficient(shiny), m_pipelineBindPoint(pipelineBindPoint) {};
 
     StarMaterial() = default;
     virtual ~StarMaterial() = default;
@@ -71,9 +72,11 @@ class StarMaterial
     std::set<std::pair<vk::Semaphore, vk::PipelineStageFlags>> getDataSemaphores(uint8_t frameInFlightIndex) const;
 
   protected:
-    std::unique_ptr<StarShaderInfo> shaderInfo;
+    std::unique_ptr<StarShaderInfo> shaderInfo{nullptr};
+    vk::PipelineBindPoint m_pipelineBindPoint{vk::PipelineBindPoint::eGraphics};
 
-    /// @brief Create descriptor sets which will be used when this material is bound. Make sure that all global sets are
+    /// @brief Create descriptor sets which will be used when this material is bound. Make sure that all global sets
+    /// are
     virtual std::unique_ptr<StarShaderInfo> buildShaderInfo(core::device::DeviceContext &device,
                                                             uint8_t numFramesInFlight, StarShaderInfo::Builder builder);
 };
