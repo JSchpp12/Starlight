@@ -74,10 +74,9 @@ class ManagerCommandBuffer
     /// @brief Queue frame-wide readiness conditions drained immediately before the finalization phase records.
     bool addBeforeFinalizationCPUWait(
         star::core::condition::ReadinessCondition condition,
-        star::core::condition::ConditionFailureMode failureMode =
-            star::core::condition::ConditionFailureMode::RecordEmptyAndRetryNextFrame) noexcept
+        star::core::condition::ConditionPolicy policy = {}) noexcept
     {
-        return m_beforeFinalizationWaits.insert(std::move(condition), failureMode);
+        return m_beforeFinalizationWaits.insert(std::move(condition), policy);
     }
     const InUseQueueInfo *getInUseInfoForType(const star::Queue_Type &type);
 

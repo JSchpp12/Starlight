@@ -15,13 +15,31 @@ enum class ConditionState : std::uint8_t
     Failed
 };
 
-/// @brief How a pass-wide wait condition reacts when one of its owners fails readiness.
-enum class ConditionFailureMode : std::uint8_t
+/// @brief What a condition owner does while one of its owners is still pending.
+enum class PendingPolicy : std::uint8_t
 {
-    /// @brief Report the failure so the owning pass records empty and retries its conditions next frame.
-    RecordEmptyAndRetryNextFrame,
-    /// @brief Log and abort the process when the condition fails.
-    Terminate
+    /// @brief Block on the underlying readiness primitive until the condition resolves.
+    WaitForReady,
+    /// @brief Allow the owning pass to record anyway, but retain pending conditions and retry them next frame.
+    RecordAnywayAndRetryNextFrame
+};
+
+/// @brief What a condition owner does when a condition resolves as failed.
+enum class FailurePolicy : std::uint8_t
+{
+    /// @brief Report the failure so the owning pass records empty.
+    Block,
+    /// @brief Ignore the failure and continue.
+    Ignore,
+    /// @brief Log and throw via STAR_THROW.
+    Error
+};
+
+/// @brief Combined pending/failure policy for a gate or parked action.
+struct ConditionPolicy
+{
+    PendingPolicy pending{PendingPolicy::WaitForReady};
+    FailurePolicy failure{FailurePolicy::Block};
 };
 
 /// @brief A polled condition evaluated in place at a container's evaluation point.

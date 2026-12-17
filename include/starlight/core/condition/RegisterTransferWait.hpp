@@ -31,13 +31,13 @@ class ReadinessCondition;
 /// @param semaphoreRecord Semaphore-manager record of the transfer timeline the pass must wait on. The synchronizer
 /// resolves the vk::Semaphore and timeline value from the record when the pass submits.
 /// @param stages Pipeline stages that consume the resource.
-/// @param failureMode Reaction used when the pass-wide readiness condition fails.
+/// @param policy Pending/failure policy for the pass-wide readiness condition.
 /// @returns false when a handle is uninitialized or the pass rejects the one-time GPU wait; true when registered.
 bool RegisterTransferWait(
     core::device::DeviceContext &context, Handle pass, Handle resource, Handle semaphoreRecord,
     vk::PipelineStageFlags stages = vk::PipelineStageFlagBits::eVertexShader |
                                     vk::PipelineStageFlagBits::eFragmentShader,
-    ConditionFailureMode failureMode = ConditionFailureMode::RecordEmptyAndRetryNextFrame) noexcept;
+    ConditionPolicy policy = {}) noexcept;
 
 /// @brief Build the CPU readiness condition for a transfer wait.
 /// @details Infers Image/Buffer/legacy readiness from the resource handle type. The GPU timeline wait is a separate

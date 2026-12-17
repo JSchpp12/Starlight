@@ -1,20 +1,18 @@
 #include "internals/RecordingReadinessGate.hpp"
 
-#include "starlight/core/logging/LoggingFactory.hpp"
+#include "starlight/core/condition/ConditionHandler.hpp"
 
-#include <exception>
 #include <utility>
 
 namespace star
 {
-bool RecordingReadinessGate::insert(Condition condition,
-                                    star::core::condition::ConditionFailureMode failureMode) noexcept
+bool RecordingReadinessGate::insert(Condition condition, star::core::condition::ConditionPolicy policy) noexcept
 {
-    m_conditions.push_back(Entry{.condition = std::move(condition), .failureMode = failureMode});
+    m_conditions.push_back(Entry{.condition = std::move(condition), .policy = policy});
     return true;
 }
 
-star::core::condition::ConditionStateReport RecordingReadinessGate::evaluate() noexcept
+star::core::condition::ConditionStateReport RecordingReadinessGate::evaluate()
 {
     star::core::condition::ConditionStateReport report;
 
@@ -22,19 +20,16 @@ star::core::condition::ConditionStateReport RecordingReadinessGate::evaluate() n
     for (std::size_t i = 0; i < m_conditions.size(); ++i)
     {
         auto &entry = m_conditions[i];
-        const auto state =
-            std::visit([&report](auto &condition) { return condition.evaluate(report); }, entry.condition);
 
-        if (state == star::core::condition::ConditionState::Failed &&
-            entry.failureMode == star::core::condition::ConditionFailureMode::Terminate)
-        {
-            core::logging::error(
-                "RecordingReadinessGate: a readiness condition failed with Terminate policy; aborting");
-            std::terminate();
-        }
+        const auto resolution = std::visit(
+            [&entry](auto &condition) {
+                return star::core::condition::ConditionHandler::resolve(condition, entry.policy);
+            },
+            entry.condition);
 
-        const bool finished = std::visit([](const auto &condition) { return condition.empty(); }, entry.condition);
-        if (!finished)
+        report.merge(resolution.report);
+
+        if (resolution.retainCondition)
         {
             if (kept != i)
                 m_conditions[kept] = std::move(entry);

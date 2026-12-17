@@ -1,10 +1,13 @@
 #include <gtest/gtest.h>
 
 #include <starlight/core/condition/ConditionStateReport.hpp>
+#include <starlight/core/Exceptions.hpp>
 #include <starlight/core/condition/ReadinessCondition.hpp>
+#include <starlight/core/device/managers/Shader.hpp>
 #include <starlight/internals/RecordingReadinessGate.hpp>
 
 #include <chrono>
+#include <future>
 #include <vector>
 
 namespace
@@ -92,4 +95,92 @@ TEST(RecordingReadinessGate, ReportsOnlyTheFirstFailures)
     EXPECT_TRUE(result.failed[0] == MakeHandle(1));
     EXPECT_TRUE(result.failed[1] == MakeHandle(2));
     EXPECT_TRUE(result.failed[2] == MakeHandle(3));
+}
+
+TEST(RecordingReadinessGate, WaitForReadyFailsFastWhenConditionFailed)
+{
+    const auto handle = MakeHandle(11);
+    star::RecordingReadinessGate container;
+    container.insert(star::core::condition::ReadinessCondition{handle, star::core::condition::ImageReadiness{}},
+                     star::core::condition::ConditionPolicy{});
+
+    const auto start = std::chrono::steady_clock::now();
+    const auto result = container.evaluate();
+    const auto elapsed = std::chrono::steady_clock::now() - start;
+
+    ASSERT_EQ(result.failedCount, 1u);
+    EXPECT_TRUE(result.failed[0] == handle);
+    EXPECT_TRUE(container.empty());
+    EXPECT_LT(elapsed, std::chrono::milliseconds(50));
+}
+
+TEST(RecordingReadinessGate, WaitForReadyAcceptsEmptyCondition)
+{
+    star::RecordingReadinessGate container;
+    container.insert(star::core::condition::ReadinessCondition{}, star::core::condition::ConditionPolicy{});
+
+    const auto result = container.evaluate();
+    EXPECT_TRUE(result.isReady());
+    EXPECT_TRUE(container.empty());
+}
+
+TEST(RecordingReadinessGate, RecordAnywayAndRetryNextFrameIgnoresFailure)
+{
+    const auto handle = MakeHandle(13);
+    star::RecordingReadinessGate container;
+    container.insert(star::core::condition::ReadinessCondition{handle, star::core::condition::ImageReadiness{}},
+                     star::core::condition::ConditionPolicy{
+                         .pending = star::core::condition::PendingPolicy::RecordAnywayAndRetryNextFrame});
+
+    const auto result = container.evaluate();
+    EXPECT_TRUE(result.isReady());
+    EXPECT_EQ(result.failedCount, 0u);
+    EXPECT_EQ(result.pendingCount, 0u);
+    EXPECT_TRUE(container.empty());
+}
+
+TEST(ReadinessCondition, ShaderReadinessIsPendingWhileCompiling)
+{
+    star::core::device::manager::Shader shaderManager;
+    auto promise = std::promise<star::job::tasks::compile_shader::CompileResult>{};
+
+    star::core::device::manager::ShaderRecord record;
+    record.compiled.emplace(star::core::device::manager::ShaderCompileFuture{promise.get_future()});
+    const auto handle = shaderManager.getRecords().insert(std::move(record));
+
+    const star::core::condition::ShaderReadiness readiness{&shaderManager};
+    EXPECT_EQ(readiness.check(handle), star::core::condition::ConditionState::Pending);
+}
+
+TEST(RecordingReadinessGate, RecordAnywayAndRetryKeepsPendingCondition)
+{
+    star::core::device::manager::Shader shaderManager;
+    auto promise = std::promise<star::job::tasks::compile_shader::CompileResult>{};
+    star::core::device::manager::ShaderRecord record;
+    record.compiled.emplace(star::core::device::manager::ShaderCompileFuture{promise.get_future()});
+    const auto handle = shaderManager.getRecords().insert(std::move(record));
+
+    star::RecordingReadinessGate container;
+    container.insert(
+        star::core::condition::ReadinessCondition{handle, star::core::condition::ShaderReadiness{&shaderManager}},
+        star::core::condition::ConditionPolicy{
+            .pending = star::core::condition::PendingPolicy::RecordAnywayAndRetryNextFrame});
+
+    const auto first = container.evaluate();
+    EXPECT_TRUE(first.isReady());
+    EXPECT_FALSE(container.empty());
+
+    const auto second = container.evaluate();
+    EXPECT_TRUE(second.isReady());
+    EXPECT_FALSE(container.empty());
+}
+
+TEST(RecordingReadinessGate, FailurePolicyErrorThrows)
+{
+    const auto handle = MakeHandle(14);
+    star::RecordingReadinessGate container;
+    container.insert(star::core::condition::ReadinessCondition{handle, star::core::condition::ImageReadiness{}},
+                     star::core::condition::ConditionPolicy{.failure = star::core::condition::FailurePolicy::Error});
+
+    EXPECT_THROW(container.evaluate(), star::core::RuntimeError);
 }

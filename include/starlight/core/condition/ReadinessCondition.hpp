@@ -115,6 +115,9 @@ class ReadinessCondition
     /// @brief Aggregate state over every registered owner: Failed if any failed, Pending if any pending, else Ready.
     [[nodiscard]] ConditionState check() const;
 
+    /// @brief Block until every pending owner becomes ready or failed using each resource's native wait primitive.
+    void waitForReady();
+
   private:
     ReadinessMap m_readinessByOwner;
 };

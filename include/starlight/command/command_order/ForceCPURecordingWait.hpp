@@ -52,9 +52,9 @@ struct ForceCPURecordingWait : public star::common::IServiceCommand
         return *this;
     }
 
-    ForceCPURecordingWait &setFailureMode(star::core::condition::ConditionFailureMode value)
+    ForceCPURecordingWait &setPolicy(star::core::condition::ConditionPolicy value)
     {
-        failureMode = value;
+        policy = value;
         return *this;
     }
 
@@ -63,8 +63,7 @@ struct ForceCPURecordingWait : public star::common::IServiceCommand
     std::vector<Handle> resources{};
     /// @brief Explicitly typed readiness conditions (take precedence over inferred ones for the same resource).
     star::core::condition::ReadinessCondition conditions{};
-    /// @brief Reaction used when the registered pass-wide wait conditions fail.
-    star::core::condition::ConditionFailureMode failureMode{
-        star::core::condition::ConditionFailureMode::RecordEmptyAndRetryNextFrame};
+    /// @brief Pending/failure policy for the registered pass-wide wait conditions.
+    star::core::condition::ConditionPolicy policy{};
 };
 } // namespace star::command_order

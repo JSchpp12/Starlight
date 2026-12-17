@@ -13,13 +13,42 @@
 
 #include <vulkan/vulkan.hpp>
 
+#include <algorithm>
 #include <cassert>
+#include <expected>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace star::job::complete_tasks::compile_shader
 {
+static void FailPendingPipelinesUsingShader(core::device::manager::GraphicsContainer &gm, const Handle &shader,
+                                            const std::string &reason)
+{
+    auto &records = gm.pipelineManager->getRecords();
+    for (size_t i = 0; i < records.getData().size(); ++i)
+    {
+        auto *recordPtr = records.getData()[i].get();
+        if (recordPtr == nullptr)
+            continue;
+
+        auto &record = *recordPtr;
+        if (record.buildQueued || !record.pending.has_value() || record.isReady())
+            continue;
+
+        const auto &shaderHandles = record.request.provider.getShaders();
+        if (std::find(shaderHandles.begin(), shaderHandles.end(), shader) == shaderHandles.end())
+            continue;
+
+        if (record.buildPromise.has_value())
+        {
+            record.buildPromise->set_value(std::unexpected(star::core::ResourceCreationError{reason}));
+            record.buildPromise.reset();
+        }
+    }
+}
+
 void ExecuteShaderCompileComplete(void *device, void *taskSystem, void *eventBus, void *graphicsManagers, void *payload)
 {
     auto *gm = static_cast<star::core::device::manager::GraphicsContainer *>(graphicsManagers);
@@ -36,8 +65,10 @@ void ExecuteShaderCompileComplete(void *device, void *taskSystem, void *eventBus
     const auto *record = gm->shaderManager->get(shader);
     if (record == nullptr || !record->isReady())
     {
-        // A failed compile must fail loudly: dependent pipeline futures can never resolve, which would otherwise hang
-        // the scene-ready wait and the material commit gate.
+        // Resolve dependent pipeline futures as failed before aborting: otherwise their pending futures keep
+        // WaitForReady conditions blocked forever.
+        const std::string reason = "shader compilation failed for handle [" + std::to_string(p->handleID) + "]";
+        FailPendingPipelinesUsingShader(*gm, shader, reason);
         STAR_THROWF("Shader compile failed for handle [", p->handleID, "]");
     }
 
@@ -65,6 +96,8 @@ void ProcessPipelinesWhichAreNowReadyForBuild(void *device, void *taskSystem, vo
         auto &record = *recordPtr;
         if (record.isReady() || record.buildQueued)
             continue;
+        if (!record.pending.has_value() || !record.buildPromise.has_value())
+            continue;
 
         const auto &shaderHandles = record.request.provider.getShaders();
         if (shaderHandles.empty())
@@ -78,27 +111,48 @@ void ProcessPipelinesWhichAreNowReadyForBuild(void *device, void *taskSystem, vo
         shaderStages.reserve(shaderHandles.size());
 
         bool allShadersReady = true;
+        bool failedShader = false;
         for (const auto &shaderHandle : shaderHandles)
         {
             // Manager::isReady resolves a ready record future; get() then materializes the compiled shader.
-            if (!gm->shaderManager->isReady(shaderHandle))
+            if (gm->shaderManager->isReady(shaderHandle))
             {
-                allShadersReady = false;
-                break;
+                const auto *shaderRecord = gm->shaderManager->get(shaderHandle);
+                if (shaderRecord == nullptr || !shaderRecord->isReady())
+                {
+                    allShadersReady = false;
+                    failedShader = true;
+                    break;
+                }
+
+                shaderStages.push_back(shaderRecord->request.shader.getStageCreateInfo());
+                continue;
             }
 
             const auto *shaderRecord = gm->shaderManager->get(shaderHandle);
-            if (shaderRecord == nullptr || !shaderRecord->isReady())
+            // A record with no live compile future and no compiled shader is a failed compile. A live future means
+            // compilation is still in flight and the completion path will retry this scan.
+            if (shaderRecord == nullptr || !shaderRecord->compiled.has_value())
             {
                 allShadersReady = false;
+                failedShader = true;
                 break;
             }
 
-            shaderStages.push_back(shaderRecord->request.shader.getStageCreateInfo());
+            allShadersReady = false;
+            break;
         }
 
         if (!allShadersReady)
+        {
+            if (failedShader && record.buildPromise.has_value())
+            {
+                record.buildPromise->set_value(
+                    std::unexpected(star::core::ResourceCreationError{"shader compilation failed for pipeline build"}));
+                record.buildPromise.reset();
+            }
             continue;
+        }
 
         Handle handle = Handle{.type = common::HandleTypeRegistry::instance().getTypeGuaranteedExist(
                                    common::special_types::PipelineTypeName),
@@ -111,9 +165,9 @@ void ProcessPipelinesWhichAreNowReadyForBuild(void *device, void *taskSystem, vo
         assert(record.buildPromise.has_value() && "Pipeline record is missing its build promise");
         try
         {
-            ts->submitTask(tasks::build_pipeline::CreateBuildPipeline(
-                               d->getVulkanDevice(), handle, std::move(deps), std::move(record.request.provider),
-                               std::move(*record.buildPromise)),
+            ts->submitTask(tasks::build_pipeline::CreateBuildPipeline(d->getVulkanDevice(), handle, std::move(deps),
+                                                                      std::move(record.request.provider),
+                                                                      std::move(*record.buildPromise)),
                            tasks::build_pipeline::BuildPipelineTaskName);
             record.buildQueued = true;
         }

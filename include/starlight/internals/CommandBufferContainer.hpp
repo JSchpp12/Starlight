@@ -59,14 +59,13 @@ class CommandBufferContainer
 
         /// @brief Register extra conditions this pass must pass before it records.
         void addConditions(star::core::condition::ReadinessCondition condition,
-                           star::core::condition::ConditionFailureMode failureMode =
-                               star::core::condition::ConditionFailureMode::RecordEmptyAndRetryNextFrame)
+                           star::core::condition::ConditionPolicy policy = {})
         {
             if (condition.empty())
                 return;
 
             conditionsUnrun = true;
-            if (!passConditions.insert(std::move(condition), failureMode))
+            if (!passConditions.insert(std::move(condition), policy))
                 core::logging::warning("CommandBufferContainer: failed to add pass recording condition");
         }
 
@@ -108,10 +107,11 @@ class CommandBufferContainer
         /// @brief Park a pre-recording action together with the CPU readiness conditions it carries.
         /// @returns false when @p conditions is empty or holds too many owners, or the action pool is full.
         bool addPreRecordAction(core::actions::SwapMaterialAction action,
-                                star::core::condition::ReadinessCondition conditions) noexcept
+                                star::core::condition::ReadinessCondition conditions,
+                                star::core::condition::ConditionPolicy policy = {}) noexcept
         {
             conditionsUnrun = true;
-            return preRecordActions.add(std::move(action), std::move(conditions));
+            return preRecordActions.add(std::move(action), std::move(conditions), policy);
         }
 
         /// @brief Adds a definition prepared by CommandOrderService and returns its stable id.

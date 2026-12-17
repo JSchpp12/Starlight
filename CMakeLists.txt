@@ -3,7 +3,7 @@
 SET(STARLIGHT_NAME "starlight")
 project(${STARLIGHT_NAME}
     LANGUAGES C CXX
-    VERSION 1.8.1
+    VERSION 1.8.2
 )
 
 # UndefinedBehaviorSanitizer (mirrors the superproject's STAR_ENABLE_UBSAN).
@@ -136,6 +136,7 @@ set(${STARLIGHT_NAME}_SOURCE
     "src/starlight/core/renderer/RenderPhaseHelpers.cpp"
     "src/starlight/core/condition/RegisterTransferWait.cpp"
     "src/starlight/core/condition/ReadinessCondition.cpp"
+    "src/starlight/core/condition/ConditionHandler.cpp"
     "src/starlight/object/StarObject.cpp"
     "src/starlight/virtual/ModulePlug/ManagerPlug.cpp"
     "src/starlight/virtual/StarMesh.cpp"
@@ -424,6 +425,7 @@ set(${STARLIGHT_NAME}_HEADERS
     "include/starlight/core/renderer/RenderPhaseHelpers.hpp"
     "include/starlight/core/condition/RegisterTransferWait.hpp"
     "include/starlight/core/condition/Condition.hpp"
+    "include/starlight/core/condition/ConditionHandler.hpp"
     "include/starlight/core/condition/ConditionStateReport.hpp"
     "include/starlight/core/condition/ReadinessCondition.hpp"
     "include/starlight/core/condition/GpuTimelineWait.hpp"

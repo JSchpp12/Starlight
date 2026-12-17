@@ -298,7 +298,7 @@ void CommandOrderService::onForceCPURecordingWait(star::command_order::ForceCPUR
 
     if (toFinalization)
     {
-        if (!waits.empty() && !m_commandBufferManager->addBeforeFinalizationCPUWait(std::move(waits), cmd.failureMode))
+        if (!waits.empty() && !m_commandBufferManager->addBeforeFinalizationCPUWait(std::move(waits), cmd.policy))
         {
             core::logging::warning("CommandOrderService: failed to add frame-wide CPU wait conditions");
         }
@@ -308,7 +308,7 @@ void CommandOrderService::onForceCPURecordingWait(star::command_order::ForceCPUR
 
     auto &request = m_commandBufferManager->get(cmd.pass);
     if (!waits.empty())
-        request.addConditions(std::move(waits), cmd.failureMode);
+        request.addConditions(std::move(waits), cmd.policy);
 }
 
 void CommandOrderService::initListeners(core::CommandBus &cmdBus)

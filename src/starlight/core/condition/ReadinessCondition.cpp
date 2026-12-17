@@ -9,11 +9,59 @@
 #include "managers/ManagerRenderResource.hpp"
 #include "starlight/core/helper/readiness_condition/ReadinessConditionHelpers.hpp"
 
+#include <chrono>
 #include <thread>
+#include <type_traits>
 #include <utility>
 
 namespace star::core::condition
 {
+
+static void WaitForProbe(const Handle &resource, const ReadinessVariant &readiness)
+{
+    std::visit(
+        [&resource](const auto &probe) {
+            using Probe = std::decay_t<decltype(probe)>;
+            if constexpr (std::is_same_v<Probe, ImageReadiness>)
+            {
+                if (probe.manager != nullptr)
+                    probe.manager->waitForReady(resource);
+            }
+            else if constexpr (std::is_same_v<Probe, BufferReadiness>)
+            {
+                if (probe.manager != nullptr)
+                    probe.manager->waitForReady(resource);
+            }
+            else if constexpr (std::is_same_v<Probe, RenderResourceBufferReadiness>)
+            {
+                if (probe.deviceID.isInitialized())
+                    ManagerRenderResource::waitForReady(probe.deviceID, resource);
+            }
+            else if constexpr (std::is_same_v<Probe, ShaderReadiness>)
+            {
+                if (probe.manager != nullptr)
+                    probe.manager->waitForReady(resource);
+            }
+            else
+            {
+                // Pipeline builds are queued from the main-thread completion path.
+                if (probe.manager == nullptr || probe.context == nullptr)
+                    return;
+
+                // Check complete while waiting instead of calling Pipeline::waitForReady(), which would wait on a
+                // future that may never be queued.
+                for (;;)
+                {
+                    probe.context->manualTriggerOfCheckForMessages();
+                    if (probe.check(resource) != ConditionState::Pending)
+                        return;
+                    std::this_thread::sleep_for(std::chrono::microseconds(100));
+                }
+            }
+        },
+        readiness);
+}
+
 ConditionState ImageReadiness::check(const Handle &resource) const
 {
     if (manager == nullptr)
@@ -51,7 +99,14 @@ ConditionState ShaderReadiness::check(const Handle &resource) const
 
     if (manager->isReady(resource))
         return ConditionState::Ready;
-    return manager->isPending(resource) ? ConditionState::Pending : ConditionState::Failed;
+    if (manager->isPending(resource))
+        return ConditionState::Pending;
+
+    // Shader records are created synchronously, so the slot is not pending while the compile future is.
+    const auto *record = manager->get(resource);
+    if (record == nullptr)
+        return ConditionState::Failed;
+    return record->compiled.has_value() ? ConditionState::Pending : ConditionState::Failed;
 }
 
 ConditionState PipelineReadiness::check(const Handle &resource) const
@@ -64,9 +119,12 @@ ConditionState PipelineReadiness::check(const Handle &resource) const
     if (manager->isReady(resource))
         return ConditionState::Ready;
 
-    // The build is queued from the main-thread completion path, so pump completions before inspecting state.
-    if (context != nullptr)
-        context->manualTriggerOfCheckForMessages();
+    // A pending pipeline build is queued from the main-thread completion path. Without a context to pump those
+    // completions the condition can never resolve, so treat it as failed instead of waiting forever.
+    if (context == nullptr)
+        return ConditionState::Failed;
+
+    context->manualTriggerOfCheckForMessages();
 
     const auto *record = manager->get(resource);
     if (record == nullptr)
@@ -149,6 +207,15 @@ ConditionState ReadinessCondition::check() const
     }
 
     return pending ? ConditionState::Pending : ConditionState::Ready;
+}
+
+void ReadinessCondition::waitForReady()
+{
+    for (const auto &[owner, readiness] : m_readinessByOwner)
+    {
+        if (TryCheckReadiness(owner, readiness) == ConditionState::Pending)
+            WaitForProbe(owner, readiness);
+    }
 }
 
 ConditionState EvaluateReadiness(const ReadinessCondition &condition, std::chrono::steady_clock::time_point deadline)

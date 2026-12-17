@@ -16,7 +16,7 @@
 namespace star::core::condition
 {
 bool RegisterTransferWait(core::device::DeviceContext &context, Handle pass, Handle resource, Handle semaphoreRecord,
-                          vk::PipelineStageFlags stages, ConditionFailureMode failureMode) noexcept
+                          vk::PipelineStageFlags stages, ConditionPolicy policy) noexcept
 {
     if (!pass.isInitialized() || !resource.isInitialized() || !semaphoreRecord.isInitialized())
         return false;
@@ -29,7 +29,7 @@ bool RegisterTransferWait(core::device::DeviceContext &context, Handle pass, Han
     // Frame-wide transfer waits are drained by ManagerCommandBuffer immediately before the finalization phase
     // records; an unset pass marks this wait for that container.
     star::command_order::ForceCPURecordingWait command{};
-    command.setFailureMode(failureMode);
+    command.setPolicy(policy);
     command.addResource(resource);
     context.getCmdBus().submit(command);
     return true;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "starlight/core/actions/SwapMaterialAction.hpp"
+#include "starlight/core/condition/Condition.hpp"
 #include "starlight/core/condition/ConditionStateReport.hpp"
 #include "starlight/core/condition/ReadinessCondition.hpp"
 
@@ -24,7 +25,8 @@ class PreRecordActions
     /// @brief Park @p action together with the conditions it awaits.
     /// @returns false when @p conditions is empty or holds too many owners, or the action pool is full; nothing was
     /// parked then.
-    bool add(core::actions::SwapMaterialAction action, star::core::condition::ReadinessCondition conditions) noexcept;
+    bool add(core::actions::SwapMaterialAction action, star::core::condition::ReadinessCondition conditions,
+             core::condition::ConditionPolicy policy = {}) noexcept;
 
     /// @brief Evaluate every registered condition once; consult or drop each parked action per its verdict.
     [[nodiscard]] star::core::condition::ConditionStateReport runAll();
@@ -34,6 +36,7 @@ class PreRecordActions
     {
         core::actions::SwapMaterialAction action;
         star::core::condition::ReadinessCondition conditions;
+        core::condition::ConditionPolicy policy{};
     };
 
     std::array<std::optional<Entry>, k_MaxPreRecordActions> m_entries{};
