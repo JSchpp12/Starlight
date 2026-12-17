@@ -32,9 +32,9 @@ class StarMaterial
                  glm::vec4 specular, int shiny,
                  vk::PipelineBindPoint pipelineBindPoint = vk::PipelineBindPoint::eGraphics)
         : surfaceColor(surfaceColor), highlightColor(highlightColor), ambient(ambient), diffuse(diffuse),
-          specular(specular), shinyCoefficient(shiny), m_pipelineBindPoint(pipelineBindPoint) {};
-
-    StarMaterial() = default;
+          specular(specular), shinyCoefficient(shiny), m_pipelineBindPoint(std::move(pipelineBindPoint)) {};
+    explicit StarMaterial(vk::PipelineBindPoint pipelineBindPoint = vk::PipelineBindPoint::eGraphics)
+        : m_pipelineBindPoint(std::move(pipelineBindPoint)) {};
     virtual ~StarMaterial() = default;
 
     /// <summary>
@@ -72,8 +72,8 @@ class StarMaterial
     std::set<std::pair<vk::Semaphore, vk::PipelineStageFlags>> getDataSemaphores(uint8_t frameInFlightIndex) const;
 
   protected:
-    std::unique_ptr<StarShaderInfo> m_shaderInfo{nullptr};
     vk::PipelineBindPoint m_pipelineBindPoint{vk::PipelineBindPoint::eGraphics};
+    std::unique_ptr<StarShaderInfo> m_shaderInfo{nullptr};
 
     /// @brief Create descriptor sets which will be used when this material is bound. Make sure that all global sets
     /// are
