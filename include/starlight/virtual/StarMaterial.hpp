@@ -37,10 +37,11 @@ class StarMaterial
         : m_pipelineBindPoint(std::move(pipelineBindPoint)) {};
     virtual ~StarMaterial() = default;
 
-    /// <summary>
-    /// Entry point for rendering preparations. Ensure the base is called for every child instance
-    /// </summary>
-    /// <param name="device"></param>
+    /// @brief  Entry point for rendering preparations. Ensure the base is called for every child instance
+    /// @param context
+    /// @param numFramesInFlight
+    /// @param frameBuilder
+    /// @param commandBuffer
     virtual void prepRender(core::device::DeviceContext &context, uint8_t numFramesInFlight,
                             star::StarShaderInfo::Builder frameBuilder, star::Handle commandBuffer);
 
@@ -63,8 +64,20 @@ class StarMaterial
 
     bool isKnownToBeReady(uint8_t swapChainImageIndex);
 
-    /// Add the descriptor types to be used in this material to the provided layout builder. The layout builder should
-    /// already contain parent descriptor information.
+    /// @brief Descriptor sets built for this material, or nullptr before prepRender has built them.
+    [[nodiscard]] StarShaderInfo *getShaderInfo() noexcept
+    {
+        return m_shaderInfo.get();
+    }
+    /// @brief Descriptor sets built for this material, or nullptr before prepRender has built them.
+    [[nodiscard]] const StarShaderInfo *getShaderInfo() const noexcept
+    {
+        return m_shaderInfo.get();
+    }
+
+    /// @brief  Add the descriptor types to be used in this material to the provided layout builder. The layout builder
+    /// should already contain parent descriptor information.
+    /// @param frameBuilder
     virtual void addDescriptorSetLayoutsTo(star::StarDescriptorSetLayout::Builder &frameBuilder) const {};
 
     virtual std::vector<std::pair<vk::DescriptorType, const int>> getDescriptorRequests(int numFramesInFlight) const;
