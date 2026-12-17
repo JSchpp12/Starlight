@@ -50,7 +50,7 @@ enum class SwapStatus : std::uint8_t
     Pending
 };
 
-/// @brief Retarget a material's primary resource and carry the one-shot work and readiness it needs. The material keeps
+/// @brief Retarget a material's bound resource and carry the one-shot work and readiness it needs. The material keeps
 /// its previous binding until the owning pass confirms the swap.
 struct SetMaterialResource
     : public star::common::IServiceCommandWithReply<std::expected<SwapStatus, exception::SwapException>>

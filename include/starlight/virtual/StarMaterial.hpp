@@ -54,12 +54,6 @@ class StarMaterial
     void setResourceHandle(size_t setIndex, size_t bindingIndex, StarShaderInfo::ShaderInfo newHandle,
                            std::optional<size_t> frameInFlightIndex = std::nullopt);
 
-    /// @brief Current bound resource handle (for retirement).
-    Handle getResourceHandle() const
-    {
-        return m_resourceHandle;
-    }
-
     /// @brief Copy of the resource currently bound at (setIndex, bindingIndex).
     /// @details `frameInFlightIndex == nullopt` reads frame 0; slots for all frames hold the same resource after a
     /// swap. Returns nullopt when the material has no built shader info or the slot is empty.
@@ -78,8 +72,6 @@ class StarMaterial
 
   protected:
     std::unique_ptr<StarShaderInfo> shaderInfo;
-    /// @brief Last resource bound through setResourceHandle; used by the MaterialService for retirement.
-    Handle m_resourceHandle;
 
     /// @brief Create descriptor sets which will be used when this material is bound. Make sure that all global sets are
     virtual std::unique_ptr<StarShaderInfo> buildShaderInfo(core::device::DeviceContext &device,

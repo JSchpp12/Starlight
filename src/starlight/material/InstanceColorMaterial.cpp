@@ -26,8 +26,6 @@ std::unique_ptr<StarShaderInfo> InstanceColorMaterial::buildShaderInfo(core::dev
             core::helper::GetEngineDefaultQueue(context.getEventBus(), context.getGraphicsManagers().queueManager,
                                                 star::Queue_Type::Tgraphics)
                 ->getParentQueueFamilyIndex()));
-    if (!m_resourceHandle.isInitialized())
-        m_resourceHandle = m_colorBuffer;
 
     for (size_t i{0}; i < context.frameTracker().getSetup().getNumFramesInFlight(); i++)
     {

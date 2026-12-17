@@ -109,8 +109,6 @@ void star::TextureMaterial::prepRender(core::device::DeviceContext &context, uin
                                        star::StarShaderInfo::Builder frameBuilder, star::Handle commandBuffer)
 {
     preloadTexture(context);
-    if (!m_resourceHandle.isInitialized())
-        m_resourceHandle = m_textureHandle;
 
     if (m_textureHandle.isInitialized())
         registerTextureTransferWait(context, commandBuffer, m_textureHandle, m_textureTransferSemaphore,
