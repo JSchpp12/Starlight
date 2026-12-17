@@ -43,8 +43,8 @@ class StarCamera : public StarEntity
     {
         return this->m_resolution;
     }
-    float getHorizontalFieldOfView(const bool &inRadians = false) const;
-    float getVerticalFieldOfView(const bool &inRadians = false) const;
+    float getHorizontalFieldOfView(bool inRadians = false) const;
+    float getVerticalFieldOfView(bool inRadians = false) const;
     float getNearClippingDistance() const
     {
         return this->m_nearClippingPlaneDistance;

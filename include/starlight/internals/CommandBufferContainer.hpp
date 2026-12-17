@@ -128,7 +128,7 @@ class CommandBufferContainer
         CompleteRequest(
             std::function<void(StarCommandBuffer &, const common::FrameTracker &, const uint64_t &)>
                 recordBufferCallback,
-            std::unique_ptr<StarCommandBuffer> commandBuffer, const Queue_Type &type, const bool &recordOnce,
+            std::unique_ptr<StarCommandBuffer> commandBuffer, const Queue_Type &type, bool recordOnce,
             const vk::PipelineStageFlags &waitStage, const Command_Buffer_Order &order,
             std::optional<std::function<void(const int &)>> beforeSubmissionCallback =
                 std::optional<std::function<void(const int &)>>(),
@@ -152,7 +152,7 @@ class CommandBufferContainer
                                        absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues,
                                        vk::Semaphore waitSemaphore = VK_NULL_HANDLE);
 
-    star::Handle add(std::shared_ptr<CompleteRequest> newRequest, const bool &willBeSubmittedEachFrame,
+    star::Handle add(std::shared_ptr<CompleteRequest> newRequest, bool willBeSubmittedEachFrame,
                      const star::Queue_Type &type, const star::Command_Buffer_Order &order,
                      const star::Command_Buffer_Order_Index &subOrder);
 

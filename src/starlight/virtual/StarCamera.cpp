@@ -39,7 +39,7 @@ glm::mat4 star::StarCamera::getProjectionMatrix(ProjectionType projType) const
     return projection;
 }
 
-float star::StarCamera::getHorizontalFieldOfView(const bool &inRadians) const
+float star::StarCamera::getHorizontalFieldOfView(bool inRadians) const
 {
     if (inRadians)
         return glm::radians(this->m_horizontalFieldOfView);
@@ -47,7 +47,7 @@ float star::StarCamera::getHorizontalFieldOfView(const bool &inRadians) const
         return this->m_horizontalFieldOfView;
 }
 
-float star::StarCamera::getVerticalFieldOfView(const bool &inRadians) const
+float star::StarCamera::getVerticalFieldOfView(bool inRadians) const
 {
     const float verticalRadians = glm::radians(this->m_horizontalFieldOfView);
     const float resultRadians =

@@ -12,7 +12,7 @@ QueueOwnershipTracker::QueueOwnershipTracker(std::vector<StarQueueFamily> reqQue
     }
 }
 std::optional<StarQueue> QueueOwnershipTracker::giveMeQueueWithProperties(const vk::QueueFlags &capabilities,
-                                                                          const bool &presentationSupport,
+                                                                          bool presentationSupport,
                                                                           const uint32_t &familyIndex)
 {
     for (size_t i = 0; i < m_regQueueFamilies.size(); i++)

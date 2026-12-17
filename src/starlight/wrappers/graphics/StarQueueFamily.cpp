@@ -1,7 +1,7 @@
 #include "StarQueueFamily.hpp"
 
 star::StarQueueFamily::StarQueueFamily(const uint32_t &queueFamilyIndex, const uint32_t &queueCount,
-                                       const vk::QueueFlags &support, const bool &presentationSupport)
+                                       const vk::QueueFlags &support, bool presentationSupport)
     : m_queueFamilyIndex(queueFamilyIndex), m_queueCount(queueCount), m_support(support),
       m_presentationSupport(presentationSupport)
 {
@@ -20,14 +20,14 @@ void star::StarQueueFamily::init(vk::Device &vulkanDeviceToUse)
     this->m_queues = createQueues(this->m_vulkanDevice, this->m_queueFamilyIndex, static_cast<size_t>(this->m_queueCount));
 }
 
-std::shared_ptr<star::StarCommandPool> star::StarQueueFamily::createCommandPool(const bool &setAutoReset)
+std::shared_ptr<star::StarCommandPool> star::StarQueueFamily::createCommandPool(bool setAutoReset)
 {
     assert(this->m_vulkanDevice != nullptr && "Must be initialized first");
 
     return std::make_shared<StarCommandPool>(*this->m_vulkanDevice, this->m_queueFamilyIndex, setAutoReset);
 }
 
-bool star::StarQueueFamily::doesSupport(const vk::QueueFlags &querySupport, const bool &querySupportPresentation) const
+bool star::StarQueueFamily::doesSupport(const vk::QueueFlags &querySupport, bool querySupportPresentation) const
 {
     if (!querySupportPresentation ||
         (querySupportPresentation && this->m_presentationSupport == querySupportPresentation))

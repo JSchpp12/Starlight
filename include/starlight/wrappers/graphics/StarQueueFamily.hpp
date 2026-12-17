@@ -15,7 +15,7 @@ class StarQueueFamily
 {
   public:
     StarQueueFamily(const uint32_t &queueFamilyIndex, const uint32_t &queueCount, const vk::QueueFlags &support,
-                    const bool &presentationSupport);
+                    bool presentationSupport);
 
     void init(vk::Device &vulkanDeviceToUse);
 
@@ -24,9 +24,9 @@ class StarQueueFamily
         return this->m_queues;
     }
 
-    std::shared_ptr<StarCommandPool> createCommandPool(const bool &setAutoReset);
+    std::shared_ptr<StarCommandPool> createCommandPool(bool setAutoReset);
 
-    bool doesSupport(const vk::QueueFlags &querySupport, const bool &queryPresentationSupport) const;
+    bool doesSupport(const vk::QueueFlags &querySupport, bool queryPresentationSupport) const;
 
     bool doesSupport(const vk::QueueFlags &querySupport) const;
 

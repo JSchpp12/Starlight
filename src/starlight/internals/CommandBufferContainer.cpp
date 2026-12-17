@@ -24,7 +24,7 @@ star::CommandBufferContainer::CommandBufferContainer(core::device::StarDevice &d
 
 star::CommandBufferContainer::CompleteRequest::CompleteRequest(
     std::function<void(StarCommandBuffer &, const common::FrameTracker &, const uint64_t &)> recordBufferCallback,
-    std::unique_ptr<StarCommandBuffer> commandBuffer, const Queue_Type &type, const bool &recordOnce,
+    std::unique_ptr<StarCommandBuffer> commandBuffer, const Queue_Type &type, bool recordOnce,
     const vk::PipelineStageFlags &waitStage, const Command_Buffer_Order &order,
     std::optional<std::function<void(const int &)>> beforeSubmissionCallback,
     std::optional<StarCommandBuffer::SubmissionOverride> overrideBufferSubmissionCallback)
@@ -141,7 +141,7 @@ vk::Semaphore star::CommandBufferContainer::submitGroupWhenReady(
 }
 
 star::Handle star::CommandBufferContainer::add(
-    std::shared_ptr<star::CommandBufferContainer::CompleteRequest> newRequest, const bool &willBeSubmittedEachFrame,
+    std::shared_ptr<star::CommandBufferContainer::CompleteRequest> newRequest, bool willBeSubmittedEachFrame,
     const star::Queue_Type &type, const star::Command_Buffer_Order &order,
     const star::Command_Buffer_Order_Index &subOrder)
 {
