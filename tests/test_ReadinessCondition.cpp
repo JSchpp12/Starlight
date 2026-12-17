@@ -16,6 +16,10 @@ star::Handle MakeHandle(uint32_t id = 1)
 {
     return star::Handle{.type = 1, .id = id};
 }
+
+using ShaderSlot = star::core::device::manager::ResourceSlot<star::core::device::manager::ShaderRecord,
+                                                              star::core::device::manager::ShaderResourceTypeName,
+                                                              star::core::device::manager::ShaderRecord>;
 } // namespace
 
 static_assert(star::core::condition::PolledCondition<star::core::condition::ReadinessCondition>);
@@ -47,7 +51,7 @@ TEST(ReadinessCondition, MissingManagersFail)
 TEST(ReadinessCondition, ConditionAndWaitReportFailure)
 {
     const auto handle = MakeHandle();
-    const star::core::condition::ReadinessCondition condition{handle, star::core::condition::PipelineReadiness{}};
+    star::core::condition::ReadinessCondition condition{handle, star::core::condition::PipelineReadiness{}};
 
     EXPECT_EQ(condition.check(), star::core::condition::ConditionState::Failed);
     EXPECT_EQ(condition.waitForReady(std::chrono::milliseconds(1)),
@@ -146,7 +150,7 @@ TEST(ReadinessCondition, ShaderReadinessIsPendingWhileCompiling)
 
     star::core::device::manager::ShaderRecord record;
     record.compiled.emplace(star::core::device::manager::ShaderCompileFuture{promise.get_future()});
-    const auto handle = shaderManager.getRecords().insert(std::move(record));
+    const auto handle = shaderManager.getRecords().insert(ShaderSlot{std::move(record)});
 
     const star::core::condition::ShaderReadiness readiness{&shaderManager};
     EXPECT_EQ(readiness.check(handle), star::core::condition::ConditionState::Pending);
@@ -158,7 +162,7 @@ TEST(RecordingReadinessGate, RecordAnywayAndRetryKeepsPendingCondition)
     auto promise = std::promise<star::job::tasks::compile_shader::CompileResult>{};
     star::core::device::manager::ShaderRecord record;
     record.compiled.emplace(star::core::device::manager::ShaderCompileFuture{promise.get_future()});
-    const auto handle = shaderManager.getRecords().insert(std::move(record));
+    const auto handle = shaderManager.getRecords().insert(ShaderSlot{std::move(record)});
 
     star::RecordingReadinessGate container;
     container.insert(
@@ -191,7 +195,7 @@ TEST(ReadinessCondition, WaitForReadyTimesOutOnPendingShader)
     auto promise = std::promise<star::job::tasks::compile_shader::CompileResult>{};
     star::core::device::manager::ShaderRecord record;
     record.compiled.emplace(star::core::device::manager::ShaderCompileFuture{promise.get_future()});
-    const auto handle = shaderManager.getRecords().insert(std::move(record));
+    const auto handle = shaderManager.getRecords().insert(ShaderSlot{std::move(record)});
 
     star::core::condition::ReadinessCondition condition{
         handle, star::core::condition::ShaderReadiness{&shaderManager}};
