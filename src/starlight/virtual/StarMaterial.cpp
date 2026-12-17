@@ -37,9 +37,8 @@ void star::StarMaterial::cleanupRender(core::device::DeviceContext &context)
         shaderInfo->cleanupRender(context.getDevice());
 }
 
-std::optional<star::StarShaderInfo::ShaderInfo>
-star::StarMaterial::getResourceInfo(size_t setIndex, size_t bindingIndex,
-                                    std::optional<size_t> frameInFlightIndex) const
+std::optional<star::StarShaderInfo::ShaderInfo> star::StarMaterial::getResourceInfo(
+    size_t setIndex, size_t bindingIndex, std::optional<size_t> frameInFlightIndex) const
 {
     if (!shaderInfo)
         return std::nullopt;
@@ -70,7 +69,7 @@ void star::StarMaterial::bind(vk::CommandBuffer &commandBuffer, vk::PipelineLayo
     this->shaderInfo->getDescriptors(swapChainImageIndex, descriptors.data(), numWritten);
     if (numWritten != 0)
     {
-        commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, firstSetIndex, numWritten,
+        commandBuffer.bindDescriptorSets(m_pipelineBindPoint, pipelineLayout, firstSetIndex, numWritten,
                                          descriptors.data(), 0, nullptr);
     }
 }
