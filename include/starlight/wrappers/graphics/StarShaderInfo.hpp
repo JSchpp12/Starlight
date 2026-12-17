@@ -110,7 +110,7 @@ class StarShaderInfo
         ShaderInfoSet(core::device::StarDevice &device, StarDescriptorPool &pool, StarDescriptorSetLayout &setLayout,
                       core::device::manager::Buffer *bufferManager = nullptr,
                       core::device::manager::Image *imageManager = nullptr)
-            : device(device), m_pool(pool), setLayout(setLayout), m_bufferManager(bufferManager),
+            : m_device(device), m_pool(pool), m_setLayout(setLayout), m_bufferManager(bufferManager),
               m_imageManager(imageManager)
         {
             const auto &bindings = setLayout.getBindings();
@@ -166,23 +166,23 @@ class StarShaderInfo
 
         bool getIsBuilt() const
         {
-            return this->isBuilt;
+            return this->m_isBuilt;
         }
 
       private:
-        core::device::StarDevice &device;
+        core::device::StarDevice &m_device;
         StarDescriptorPool &m_pool;
-        StarDescriptorSetLayout &setLayout;
+        StarDescriptorSetLayout &m_setLayout;
         core::device::manager::Buffer *m_bufferManager = nullptr;
         core::device::manager::Image *m_imageManager = nullptr;
         /// @brief Layout binding indices, ascending; add() fills them in this order.
         std::vector<uint32_t> m_bindingOrder;
         size_t m_nextAddBinding = 0;
         std::vector<size_t> m_pendingBuildIndices;
-        bool setNeedsRebuild = true;
-        bool isBuilt = false;
-        std::shared_ptr<vk::DescriptorSet> descriptorSet = std::shared_ptr<vk::DescriptorSet>();
-        std::shared_ptr<StarDescriptorWriter> descriptorWriter = std::shared_ptr<StarDescriptorWriter>();
+        bool m_setNeedsRebuild = true;
+        bool m_isBuilt = false;
+        std::shared_ptr<vk::DescriptorSet> m_descriptorSet = std::shared_ptr<vk::DescriptorSet>();
+        std::shared_ptr<StarDescriptorWriter> m_descriptorWriter = std::shared_ptr<StarDescriptorWriter>();
 
         void rebuildSet();
     };
@@ -192,19 +192,19 @@ class StarShaderInfo
         Builder(Handle deviceID, core::device::StarDevice &device, StarDescriptorPool &pool,
                 const uint8_t numFramesInFlight, core::device::manager::Buffer *bufferManager = nullptr,
                 core::device::manager::Image *imageManager = nullptr)
-            : m_deviceID(deviceID), device(device), m_pool(pool), m_bufferManager(bufferManager),
-              m_imageManager(imageManager), sets(numFramesInFlight) {};
+            : m_deviceID(deviceID), m_device(device), m_pool(pool), m_bufferManager(bufferManager),
+              m_imageManager(imageManager), m_sets(numFramesInFlight) {};
 
         Builder &addSetLayout(std::shared_ptr<StarDescriptorSetLayout> layout)
         {
-            this->layouts.push_back(layout);
+            this->m_layouts.push_back(layout);
             return *this;
         };
 
         Builder &startOnFrameIndex(const size_t &frameInFlight)
         {
-            assert(frameInFlight < this->sets.size() && "Pushed beyond size");
-            this->activeSet = &this->sets[frameInFlight];
+            assert(frameInFlight < this->m_sets.size() && "Pushed beyond size");
+            this->m_activeSet = &this->m_sets[frameInFlight];
             return *this;
         }
 
@@ -212,25 +212,25 @@ class StarShaderInfo
 
         Builder &add(BufferInfo buffer)
         {
-            this->activeSet->back()->add(ShaderInfo(std::move(buffer)));
+            this->m_activeSet->back()->add(ShaderInfo(std::move(buffer)));
             return *this;
         };
 
         Builder &add(TextureInfo texture)
         {
-            this->activeSet->back()->add(ShaderInfo(std::move(texture)));
+            this->m_activeSet->back()->add(ShaderInfo(std::move(texture)));
             return *this;
         }
 
         std::unique_ptr<StarShaderInfo> build()
         {
-            return std::make_unique<StarShaderInfo>(m_deviceID, this->device, m_pool, std::move(this->layouts),
-                                                    std::move(this->sets));
+            return std::make_unique<StarShaderInfo>(m_deviceID, this->m_device, m_pool, std::move(this->m_layouts),
+                                                    std::move(this->m_sets));
         };
 
         std::vector<std::shared_ptr<StarDescriptorSetLayout>> getCurrentSetLayouts()
         {
-            return this->layouts;
+            return this->m_layouts;
         };
 
         StarDescriptorPool &getPool()
@@ -251,7 +251,7 @@ class StarShaderInfo
         }
         core::device::StarDevice &getDevice()
         {
-            return device;
+            return m_device;
         }
         star::Handle getDeviceID() const
         {
@@ -259,27 +259,27 @@ class StarShaderInfo
         }
         uint8_t getNumFramesInFlight() const
         {
-            return static_cast<uint8_t>(sets.size());
+            return static_cast<uint8_t>(m_sets.size());
         }
 
       private:
         star::Handle m_deviceID;
-        core::device::StarDevice &device;
+        core::device::StarDevice &m_device;
         StarDescriptorPool &m_pool;
         core::device::manager::Buffer *m_bufferManager = nullptr;
         core::device::manager::Image *m_imageManager = nullptr;
-        std::vector<std::shared_ptr<ShaderInfoSet>> *activeSet = nullptr;
+        std::vector<std::shared_ptr<ShaderInfoSet>> *m_activeSet = nullptr;
 
-        std::vector<std::shared_ptr<star::StarDescriptorSetLayout>> layouts =
+        std::vector<std::shared_ptr<star::StarDescriptorSetLayout>> m_layouts =
             std::vector<std::shared_ptr<StarDescriptorSetLayout>>();
-        std::vector<std::vector<std::shared_ptr<ShaderInfoSet>>> sets =
+        std::vector<std::vector<std::shared_ptr<ShaderInfoSet>>> m_sets =
             std::vector<std::vector<std::shared_ptr<ShaderInfoSet>>>();
     };
 
     StarShaderInfo(Handle deviceID, core::device::StarDevice &device, StarDescriptorPool &pool,
                    std::vector<std::shared_ptr<StarDescriptorSetLayout>> layouts,
                    std::vector<std::vector<std::shared_ptr<ShaderInfoSet>>> shaderInfoSets)
-        : m_deviceID(deviceID), layouts(std::move(layouts)), shaderInfoSets(std::move(shaderInfoSets)) {};
+        : m_deviceID(deviceID), m_layouts(std::move(layouts)), m_shaderInfoSets(std::move(shaderInfoSets)) {};
 
     bool isReady(uint8_t frameInFlight);
 
@@ -299,7 +299,7 @@ class StarShaderInfo
 
     std::vector<std::vector<std::shared_ptr<ShaderInfoSet>>> &getShaderInfoSets()
     {
-        return shaderInfoSets;
+        return m_shaderInfoSets;
     }
 
     /// @brief Check whether set setIndex of this StarShaderInfo is layout-compatible
@@ -327,7 +327,7 @@ class StarShaderInfo
   private:
     star::Handle m_deviceID;
     uint32_t m_baseSet{0};
-    std::vector<std::shared_ptr<StarDescriptorSetLayout>> layouts;
-    std::vector<std::vector<std::shared_ptr<ShaderInfoSet>>> shaderInfoSets;
+    std::vector<std::shared_ptr<StarDescriptorSetLayout>> m_layouts;
+    std::vector<std::vector<std::shared_ptr<ShaderInfoSet>>> m_shaderInfoSets;
 };
 } // namespace star

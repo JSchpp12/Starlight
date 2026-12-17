@@ -23,15 +23,15 @@ static vk::ShaderStageFlagBits ToVulkanStage(star::Shader_Stage stage)
 }
 
 StarShader::StarShader(vk::Device device, star::Shader_Stage stage, const std::vector<uint32_t> &compiledCode)
-    : stage(stage)
+    : m_stage(stage)
 {
     createModule(device, compiledCode);
 }
 
-StarShader::StarShader(StarShader &&other) noexcept : m_module(other.m_module), stage(other.stage)
+StarShader::StarShader(StarShader &&other) noexcept : m_module(other.m_module), m_stage(other.m_stage)
 {
     other.m_module = VK_NULL_HANDLE;
-    other.stage = star::Shader_Stage::none;
+    other.m_stage = star::Shader_Stage::none;
 }
 
 StarShader &StarShader::operator=(StarShader &&other) noexcept
@@ -39,10 +39,10 @@ StarShader &StarShader::operator=(StarShader &&other) noexcept
     if (this != &other)
     {
         m_module = other.m_module;
-        stage = other.stage;
+        m_stage = other.m_stage;
 
         other.m_module = VK_NULL_HANDLE;
-        other.stage = star::Shader_Stage::none;
+        other.m_stage = star::Shader_Stage::none;
     }
 
     return *this;
@@ -66,7 +66,7 @@ vk::PipelineShaderStageCreateInfo StarShader::getStageCreateInfo() const
 {
     vk::PipelineShaderStageCreateInfo stageInfo{};
     stageInfo.sType = vk::StructureType::ePipelineShaderStageCreateInfo;
-    stageInfo.stage = ToVulkanStage(stage);
+    stageInfo.stage = ToVulkanStage(m_stage);
     stageInfo.module = m_module;
     stageInfo.pName = "main";
 

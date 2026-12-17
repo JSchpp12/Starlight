@@ -14,7 +14,7 @@
 #include <utility>
 
 star::CommandBufferContainer::CommandBufferContainer(core::device::StarDevice &device, const uint8_t &numImagesInFlight)
-    : bufferGroupsWithSubOrders({std::make_pair(star::Command_Buffer_Order::before_render_pass, std::vector<Handle>(5)),
+    : m_bufferGroupsWithSubOrders({std::make_pair(star::Command_Buffer_Order::before_render_pass, std::vector<Handle>(5)),
                                  std::make_pair(star::Command_Buffer_Order::main_render_pass, std::vector<Handle>(5)),
                                  std::make_pair(star::Command_Buffer_Order::after_render_pass, std::vector<Handle>(5)),
                                  std::make_pair(star::Command_Buffer_Order::end_of_frame, std::vector<Handle>(5)),
@@ -35,7 +35,7 @@ star::CommandBufferContainer::CompleteRequest::CompleteRequest(
 
 void star::CommandBufferContainer::prepRender(core::device::manager::Semaphore &semaphoreManager)
 {
-    for (auto &buffer : allBuffers)
+    for (auto &buffer : m_allBuffers)
     {
         if (buffer != nullptr)
             buffer->oneTimeWaitSemaphoreInfo.prepRender(semaphoreManager);
@@ -78,10 +78,10 @@ vk::Semaphore star::CommandBufferContainer::submitGroupWhenReady(
     const uint64_t &currentFrameIndex, absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues,
     vk::Semaphore additionalWaitSemaphore)
 {
-    if (!this->subOrderSemaphoresUpToDate)
+    if (!this->m_subOrderSemaphoresUpToDate)
     {
         this->updateSemaphores();
-        this->subOrderSemaphoresUpToDate = true;
+        this->m_subOrderSemaphoresUpToDate = true;
     }
 
     // submit buffers which have a suborder first
@@ -90,14 +90,14 @@ vk::Semaphore star::CommandBufferContainer::submitGroupWhenReady(
     vk::Semaphore lastInGroup = VK_NULL_HANDLE;
     for (size_t i{1}; i < lastGroupIndex; i++)
     {
-        if (!bufferGroupsWithSubOrders[order][i - 1].isInitialized())
+        if (!m_bufferGroupsWithSubOrders[order][i - 1].isInitialized())
         {
             continue;
         }
 
-        if (shouldSubmitThisBuffer(bufferGroupsWithSubOrders[order][i - 1]))
+        if (shouldSubmitThisBuffer(m_bufferGroupsWithSubOrders[order][i - 1]))
         {
-            CompleteRequest *buffer = this->allBuffers[bufferGroupsWithSubOrders[order][i - 1].getID()].get();
+            CompleteRequest *buffer = this->m_allBuffers[m_bufferGroupsWithSubOrders[order][i - 1].getID()].get();
 
             if (buffer->beforeBufferSubmissionCallback.has_value())
                 buffer->beforeBufferSubmissionCallback.value()(frameTracker.getCurrent().getFrameInFlightIndex());
@@ -133,7 +133,7 @@ vk::Semaphore star::CommandBufferContainer::submitGroupWhenReady(
                 lastInGroup = result;
             }
 
-            resetThisBufferStatus(bufferGroupsWithSubOrders[order][i - 1]);
+            resetThisBufferStatus(m_bufferGroupsWithSubOrders[order][i - 1]);
         }
     }
 
@@ -146,26 +146,26 @@ star::Handle star::CommandBufferContainer::add(
     const star::Command_Buffer_Order_Index &subOrder)
 {
     uint32_t count = 0;
-    star::common::casts::SafeCast<size_t, uint32_t>(this->allBuffers.size(), count);
+    star::common::casts::SafeCast<size_t, uint32_t>(this->m_allBuffers.size(), count);
 
     star::Handle newHandle{.type = common::HandleTypeRegistry::instance().getTypeGuaranteedExist(
                                common::special_types::CommandBufferTypeName),
                            .id = count};
-    const int bufferIndex = this->allBuffers.size();
+    const int bufferIndex = this->m_allBuffers.size();
 
-    this->allBuffers.push_back(std::move(newRequest));
-    this->bufferSubmissionStatus.push_back(willBeSubmittedEachFrame ? 2 : 0);
+    this->m_allBuffers.push_back(std::move(newRequest));
+    this->m_bufferSubmissionStatus.push_back(willBeSubmittedEachFrame ? 2 : 0);
 
     assert(subOrder != 0 && "This should never happen");
-    this->subOrderSemaphoresUpToDate = false;
-    this->bufferGroupsWithSubOrders[order][static_cast<int>(subOrder) - 1] = newHandle;
+    this->m_subOrderSemaphoresUpToDate = false;
+    this->m_bufferGroupsWithSubOrders[order][static_cast<int>(subOrder) - 1] = newHandle;
 
     return newHandle;
 }
 
 void star::CommandBufferContainer::cleanup(core::device::StarDevice &device)
 {
-    for (auto &request : this->allBuffers)
+    for (auto &request : this->m_allBuffers)
     {
         request->commandBuffer->cleanupRender(device.getVulkanDevice());
     }
@@ -255,50 +255,50 @@ star::CommandBufferContainer::CompleteRequest::~CompleteRequest()
 
 bool star::CommandBufferContainer::shouldSubmitThisBuffer(const Handle &buffer)
 {
-    assert(buffer.getID() < this->allBuffers.size() && "Requested index does not exist");
+    assert(buffer.getID() < this->m_allBuffers.size() && "Requested index does not exist");
 
-    return this->bufferSubmissionStatus[buffer.getID()] & 1 || this->bufferSubmissionStatus[buffer.getID()] & 2;
+    return this->m_bufferSubmissionStatus[buffer.getID()] & 1 || this->m_bufferSubmissionStatus[buffer.getID()] & 2;
 }
 
 void star::CommandBufferContainer::resetThisBufferStatus(const Handle &buffer)
 {
-    assert(buffer.getID() < this->allBuffers.size() && "Requested index does not exist");
+    assert(buffer.getID() < this->m_allBuffers.size() && "Requested index does not exist");
 
-    if (this->bufferSubmissionStatus[buffer.getID()] & 1)
-        this->bufferSubmissionStatus[buffer.getID()] = 0;
+    if (this->m_bufferSubmissionStatus[buffer.getID()] & 1)
+        this->m_bufferSubmissionStatus[buffer.getID()] = 0;
 }
 
 void star::CommandBufferContainer::setToSubmitThisBuffer(const Handle &buffer)
 {
-    assert(buffer.getID() < this->allBuffers.size() && "Requested index does not exist");
+    assert(buffer.getID() < this->m_allBuffers.size() && "Requested index does not exist");
 
-    this->bufferSubmissionStatus[buffer.getID()] = 1;
+    this->m_bufferSubmissionStatus[buffer.getID()] = 1;
 }
 
 star::CommandBufferContainer::CompleteRequest &star::CommandBufferContainer::get(const star::Handle &bufferHandle)
 {
-    assert(bufferHandle.getID() < this->allBuffers.size() && "Requested index does not exist");
+    assert(bufferHandle.getID() < this->m_allBuffers.size() && "Requested index does not exist");
 
-    return *this->allBuffers[bufferHandle.getID()];
+    return *this->m_allBuffers[bufferHandle.getID()];
 }
 
 void star::CommandBufferContainer::updateSemaphores()
 {
     for (int i = star::Command_Buffer_Order::before_render_pass; i != Command_Buffer_Order::end_of_frame; i++)
     {
-        if (this->bufferGroupsWithSubOrders[static_cast<Command_Buffer_Order>(i)][0].isInitialized())
+        if (this->m_bufferGroupsWithSubOrders[static_cast<Command_Buffer_Order>(i)][0].isInitialized())
         {
-            for (size_t j{0}; j < bufferGroupsWithSubOrders[static_cast<Command_Buffer_Order>(i)].size() - 1; j++)
+            for (size_t j{0}; j < m_bufferGroupsWithSubOrders[static_cast<Command_Buffer_Order>(i)].size() - 1; j++)
             {
                 auto &currentBuffer =
-                    allBuffers[bufferGroupsWithSubOrders[static_cast<Command_Buffer_Order>(i)][j].getID()];
+                    m_allBuffers[m_bufferGroupsWithSubOrders[static_cast<Command_Buffer_Order>(i)][j].getID()];
                 const size_t nextIndex = j + 1;
                 const auto &nextBufferHandle =
-                    bufferGroupsWithSubOrders[static_cast<Command_Buffer_Order>(i)][nextIndex];
+                    m_bufferGroupsWithSubOrders[static_cast<Command_Buffer_Order>(i)][nextIndex];
 
-                if (nextIndex < bufferGroupsWithSubOrders.size() && nextBufferHandle.isInitialized())
+                if (nextIndex < m_bufferGroupsWithSubOrders.size() && nextBufferHandle.isInitialized())
                 {
-                    auto *nextBuffer = allBuffers[nextBufferHandle.getID()].get();
+                    auto *nextBuffer = m_allBuffers[nextBufferHandle.getID()].get();
                     nextBuffer->commandBuffer->waitFor(currentBuffer->commandBuffer->getCompleteSemaphores(),
                                                        nextBuffer->waitStage);
                 }

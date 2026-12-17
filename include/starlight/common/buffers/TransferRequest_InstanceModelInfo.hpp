@@ -12,13 +12,13 @@ class InstanceModelInfo : public star::TransferRequest::Buffer
   public:
     InstanceModelInfo(const std::vector<star::StarEntity> &objectInstances, const uint32_t &graphicsQueueFamilyIndex,
                       const vk::DeviceSize &minUniformBufferOffsetAlignment)
-        : displayMatrixInfo(std::vector<glm::mat4>(objectInstances.size())),
-          graphicsQueueFamilyIndex(graphicsQueueFamilyIndex),
-          minUniformBufferOffsetAlignment(minUniformBufferOffsetAlignment)
+        : m_displayMatrixInfo(std::vector<glm::mat4>(objectInstances.size())),
+          m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex),
+          m_minUniformBufferOffsetAlignment(minUniformBufferOffsetAlignment)
     {
         for (size_t i = 0; i < objectInstances.size(); i++)
         {
-            displayMatrixInfo[i] = objectInstances[i].getDisplayMatrix();
+            m_displayMatrixInfo[i] = objectInstances[i].getDisplayMatrix();
         }
     }
 
@@ -30,8 +30,8 @@ class InstanceModelInfo : public star::TransferRequest::Buffer
     void writeDataToStageBuffer(StarBuffers::Buffer &buffer) const override;
 
   protected:
-    std::vector<glm::mat4> displayMatrixInfo;
-    const uint32_t graphicsQueueFamilyIndex;
-    const vk::DeviceSize minUniformBufferOffsetAlignment;
+    std::vector<glm::mat4> m_displayMatrixInfo;
+    const uint32_t m_graphicsQueueFamilyIndex;
+    const vk::DeviceSize m_minUniformBufferOffsetAlignment;
 };
 } // namespace star::TransferRequest

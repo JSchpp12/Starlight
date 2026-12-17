@@ -34,7 +34,7 @@ static star::ImageFileInfo GetImageInfoOrThrow(const std::string &path)
 
 star::TransferRequest::TextureFile::TextureFile(uint32_t graphicsQueueFamilyIndex,
                                                 vk::PhysicalDeviceProperties deviceProperties, std::string imagePath)
-    : graphicsQueueFamilyIndex(std::move(graphicsQueueFamilyIndex)), deviceProperties(std::move(deviceProperties)),
+    : m_graphicsQueueFamilyIndex(std::move(graphicsQueueFamilyIndex)), m_deviceProperties(std::move(deviceProperties)),
       m_imagePath(std::move(imagePath))
 {
     if (!star::file_helpers::FileExists(m_imagePath) || !IsTextureFile(m_imagePath))
@@ -92,7 +92,7 @@ std::unique_ptr<star::StarTextures::Texture> star::TransferRequest::TextureFile:
     const auto width = static_cast<uint32_t>(imageInfo.resolution.x);
     const auto height = static_cast<uint32_t>(imageInfo.resolution.y);
 
-    std::vector<uint32_t> indices = std::vector<uint32_t>{this->graphicsQueueFamilyIndex};
+    std::vector<uint32_t> indices = std::vector<uint32_t>{this->m_graphicsQueueFamilyIndex};
     indices.reserve(transferQueueFamilyIndex.size() + 1);
     for (auto &index : transferQueueFamilyIndex)
         indices.push_back(index);
@@ -129,9 +129,9 @@ std::unique_ptr<star::StarTextures::Texture> star::TransferRequest::TextureFile:
                                                       .setLevelCount(1)))
             .setSamplerInfo(vk::SamplerCreateInfo()
                                 .setAnisotropyEnable(true)
-                                .setMaxAnisotropy(StarTextures::Texture::SelectAnisotropyLevel(this->deviceProperties))
-                                .setMagFilter(StarTextures::Texture::SelectTextureFiltering(this->deviceProperties))
-                                .setMinFilter(StarTextures::Texture::SelectTextureFiltering(this->deviceProperties))
+                                .setMaxAnisotropy(StarTextures::Texture::SelectAnisotropyLevel(this->m_deviceProperties))
+                                .setMagFilter(StarTextures::Texture::SelectTextureFiltering(this->m_deviceProperties))
+                                .setMinFilter(StarTextures::Texture::SelectTextureFiltering(this->m_deviceProperties))
                                 .setAddressModeU(vk::SamplerAddressMode::eClampToEdge)
                                 .setAddressModeV(vk::SamplerAddressMode::eClampToEdge)
                                 .setAddressModeW(vk::SamplerAddressMode::eClampToEdge)

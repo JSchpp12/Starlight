@@ -1,16 +1,16 @@
 #include "StarCommandPool.hpp"
 
 star::StarCommandPool::StarCommandPool(vk::Device vulkanDevice, const uint32_t &familyIndex, const bool &setAutoReset)
-: commandPool(CreateCommandPool(vulkanDevice, familyIndex, setAutoReset)){
+: m_commandPool(CreateCommandPool(vulkanDevice, familyIndex, setAutoReset)){
 
 }
 
 void star::StarCommandPool::cleanupRender(vk::Device &device)
 {
-    if (commandPool != VK_NULL_HANDLE)
+    if (m_commandPool != VK_NULL_HANDLE)
     {
-        device.destroyCommandPool(commandPool);
-        commandPool = VK_NULL_HANDLE;
+        device.destroyCommandPool(m_commandPool);
+        m_commandPool = VK_NULL_HANDLE;
     }
 }
 

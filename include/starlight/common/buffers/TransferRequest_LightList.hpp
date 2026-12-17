@@ -25,11 +25,11 @@ class LightList : public Buffer
     };
 
     LightList(const std::vector<Light> &lights, const uint32_t &graphicsQueueFamilyIndex)
-        : graphicsQueueFamilyIndex(graphicsQueueFamilyIndex)
+        : m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex)
     {
         for (size_t i = 0; i < lights.size(); ++i)
         {
-            myLights.push_back(Light(lights[i]));
+            m_myLights.push_back(Light(lights[i]));
         }
     }
 
@@ -41,7 +41,7 @@ class LightList : public Buffer
     void writeDataToStageBuffer(StarBuffers::Buffer &buffer) const override;
 
   private:
-    const uint32_t graphicsQueueFamilyIndex;
-    std::vector<Light> myLights;
+    const uint32_t m_graphicsQueueFamilyIndex;
+    std::vector<Light> m_myLights;
 };
 } // namespace star::TransferRequest

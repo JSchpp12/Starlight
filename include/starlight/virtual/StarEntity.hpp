@@ -48,29 +48,29 @@ class StarEntity
 
     const glm::vec4 &getForwardVector() const
     {
-        return this->rotationMat[2];
+        return this->m_rotationMat[2];
     }
     const glm::vec4 &getUpVector() const
     {
-        return this->rotationMat[1];
+        return this->m_rotationMat[1];
     }
     virtual glm::mat4 getDisplayMatrix() const
     {
-        return translationMat * rotationMat * scaleMat;
+        return m_translationMat * m_rotationMat * m_scaleMat;
     }
     const glm::mat4 &getRotationMat() const
     {
-        return rotationMat;
+        return m_rotationMat;
     }
     const glm::vec3 &getPosition() const
     {
-        return positionCoords;
+        return m_positionCoords;
     }
 
   protected:
-    glm::vec3 positionCoords = glm::vec3();
-    glm::mat4 rotationMat = glm::mat4(1.0f);
-    glm::mat4 translationMat = glm::mat4(1.0f);
-    glm::mat4 scaleMat = glm::mat4(1.0f);
+    glm::vec3 m_positionCoords = glm::vec3();
+    glm::mat4 m_rotationMat = glm::mat4(1.0f);
+    glm::mat4 m_translationMat = glm::mat4(1.0f);
+    glm::mat4 m_scaleMat = glm::mat4(1.0f);
 };
 } // namespace star

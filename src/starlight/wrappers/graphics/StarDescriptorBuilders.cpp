@@ -10,27 +10,27 @@ StarDescriptorSetLayout::Builder &StarDescriptorSetLayout::Builder::addBinding(u
                                                                                vk::ShaderStageFlags stageFlags,
                                                                                uint32_t count)
 {
-    assert(bindings.count(binding) == 0 && "Binding already in use");
+    assert(m_bindings.count(binding) == 0 && "Binding already in use");
     vk::DescriptorSetLayoutBinding layoutBinding{};
     layoutBinding.binding = binding;
     layoutBinding.descriptorType = descriptorType;
     layoutBinding.descriptorCount = count;
     layoutBinding.stageFlags = stageFlags;
 
-    this->bindings[binding] = layoutBinding;
+    this->m_bindings[binding] = layoutBinding;
     return *this;
 }
 
 bool StarDescriptorSetLayout::isCompatibleWith(const StarDescriptorSetLayout &compare) const
 {
-    if (compare.bindings.size() != this->bindings.size())
+    if (compare.m_bindings.size() != this->m_bindings.size())
         return false;
 
-    for (const auto &binding : this->bindings)
+    for (const auto &binding : this->m_bindings)
     {
         // check if the other layout has a binding of the same type
-        if (compare.bindings.find(binding.first) == compare.bindings.end() ||
-            binding.second.descriptorType != compare.bindings.at(binding.first).descriptorType)
+        if (compare.m_bindings.find(binding.first) == compare.m_bindings.end() ||
+            binding.second.descriptorType != compare.m_bindings.at(binding.first).descriptorType)
         {
             return false;
         }
@@ -40,23 +40,23 @@ bool StarDescriptorSetLayout::isCompatibleWith(const StarDescriptorSetLayout &co
 
 void StarDescriptorSetLayout::prepRender(core::device::StarDevice &device)
 {
-    if (this->descriptorSetLayout != VK_NULL_HANDLE)
+    if (this->m_descriptorSetLayout != VK_NULL_HANDLE)
         return;
 
-    descriptorSetLayout = buildSetLayout(device);
+    m_descriptorSetLayout = buildSetLayout(device);
 }
 
 void StarDescriptorSetLayout::cleanupRender(core::device::StarDevice &device)
 {
-    device.getVulkanDevice().destroyDescriptorSetLayout(this->descriptorSetLayout);
-    this->descriptorSetLayout = VK_NULL_HANDLE;
+    device.getVulkanDevice().destroyDescriptorSetLayout(this->m_descriptorSetLayout);
+    this->m_descriptorSetLayout = VK_NULL_HANDLE;
 }
 
 vk::DescriptorSetLayout StarDescriptorSetLayout::buildSetLayout(star::core::device::StarDevice &device) const
 {
     std::vector<vk::DescriptorSetLayoutBinding> setLayoutBindings;
-    setLayoutBindings.reserve(bindings.size());
-    for (auto &binding : bindings)
+    setLayoutBindings.reserve(m_bindings.size());
+    for (auto &binding : m_bindings)
     {
         setLayoutBindings.push_back(binding.second);
     }
@@ -78,35 +78,35 @@ vk::DescriptorSetLayout StarDescriptorSetLayout::buildSetLayout(star::core::devi
 StarDescriptorPool::Builder &StarDescriptorPool::Builder::addPoolSize(vk::DescriptorType descriptorType, uint32_t count)
 {
     // check if pool already contains descriptorType
-    for (int i = 0; i < this->poolSizes.size(); i++)
+    for (int i = 0; i < this->m_poolSizes.size(); i++)
     {
-        if (this->poolSizes.at(i).type == descriptorType)
+        if (this->m_poolSizes.at(i).type == descriptorType)
         {
-            this->poolSizes.at(i).descriptorCount = this->poolSizes.at(i).descriptorCount + count;
+            this->m_poolSizes.at(i).descriptorCount = this->m_poolSizes.at(i).descriptorCount + count;
             return *this;
         }
     }
 
     // new type add to pool
-    this->poolSizes.push_back({descriptorType, count});
+    this->m_poolSizes.push_back({descriptorType, count});
     return *this;
 }
 
 StarDescriptorPool::Builder &StarDescriptorPool::Builder::setPoolFlags(vk::DescriptorPoolCreateFlags flags)
 {
-    this->poolFlags = flags;
+    this->m_poolFlags = flags;
     return *this;
 }
 
 StarDescriptorPool::Builder &StarDescriptorPool::Builder::setMaxSets(uint32_t count)
 {
-    this->maxSets = count;
+    this->m_maxSets = count;
     return *this;
 }
 
 std::unique_ptr<StarDescriptorPool> StarDescriptorPool::Builder::build() const
 {
-    return std::make_unique<StarDescriptorPool>(m_device, this->maxSets, this->poolFlags, this->poolSizes);
+    return std::make_unique<StarDescriptorPool>(m_device, this->m_maxSets, this->m_poolFlags, this->m_poolSizes);
 }
 
 StarDescriptorPool::StarDescriptorPool(core::device::StarDevice &device, uint32_t maxSets,
@@ -121,8 +121,8 @@ StarDescriptorPool::StarDescriptorPool(core::device::StarDevice &device, uint32_
     createInfo.maxSets = maxSets;
     createInfo.flags = poolFlags;
 
-    this->descriptorPool = m_device.getVulkanDevice().createDescriptorPool(createInfo);
-    if (!this->descriptorPool)
+    this->m_descriptorPool = m_device.getVulkanDevice().createDescriptorPool(createInfo);
+    if (!this->m_descriptorPool)
     {
         throw std::runtime_error("Unable to create descriptor pool");
     }
@@ -130,12 +130,12 @@ StarDescriptorPool::StarDescriptorPool(core::device::StarDevice &device, uint32_
 
 StarDescriptorPool::~StarDescriptorPool()
 {
-    m_device.getVulkanDevice().destroyDescriptorPool(this->descriptorPool);
+    m_device.getVulkanDevice().destroyDescriptorPool(this->m_descriptorPool);
 }
 
 vk::DescriptorPool StarDescriptorPool::getDescriptorPool()
 {
-    return this->descriptorPool;
+    return this->m_descriptorPool;
 }
 
 bool StarDescriptorPool::allocateDescriptorSet(const vk::DescriptorSetLayout descriptorSetLayout,
@@ -143,7 +143,7 @@ bool StarDescriptorPool::allocateDescriptorSet(const vk::DescriptorSetLayout des
 {
     vk::DescriptorSetAllocateInfo allocInfo{};
     allocInfo.sType = vk::StructureType::eDescriptorSetAllocateInfo;
-    allocInfo.descriptorPool = this->descriptorPool;
+    allocInfo.descriptorPool = this->m_descriptorPool;
     allocInfo.pSetLayouts = &descriptorSetLayout;
     allocInfo.descriptorSetCount = 1;
 
@@ -167,30 +167,30 @@ bool StarDescriptorPool::allocateDescriptorSet(const vk::DescriptorSetLayout des
 
 void StarDescriptorPool::freeDescriptors(std::vector<vk::DescriptorSet> &descriptors) const
 {
-    m_device.getVulkanDevice().freeDescriptorSets(this->descriptorPool, descriptors);
+    m_device.getVulkanDevice().freeDescriptorSets(this->m_descriptorPool, descriptors);
 }
 
 void StarDescriptorPool::resetPool()
 {
-    m_device.getVulkanDevice().resetDescriptorPool(this->descriptorPool);
+    m_device.getVulkanDevice().resetDescriptorPool(this->m_descriptorPool);
 }
 
 /* Descriptor Writer */
 
 StarDescriptorWriter::StarDescriptorWriter(core::device::StarDevice &device, StarDescriptorSetLayout &setLayout,
                                            StarDescriptorPool &pool)
-    : m_device(device), setLayout{setLayout}, pool{pool}
+    : m_device(device), m_setLayout{setLayout}, m_pool{pool}
 {
 }
 
 StarDescriptorWriter &StarDescriptorWriter::writeBuffer(uint32_t binding, vk::DescriptorBufferInfo &bufferInfos)
 {
-    assert(this->setLayout.bindings.count(binding) == 1 && "Layout does not contain binding specified");
+    assert(this->m_setLayout.m_bindings.count(binding) == 1 && "Layout does not contain binding specified");
 
-    auto &bindingDescription = setLayout.bindings[binding];
+    auto &bindingDescription = m_setLayout.m_bindings[binding];
     assert(bindingDescription.descriptorCount == 1 && "Binding single descriptor info, but binding expects multiple");
 
-    for (auto &set : this->writeSets)
+    for (auto &set : this->m_writeSets)
     {
         if (set.binding == binding)
         {
@@ -199,20 +199,20 @@ StarDescriptorWriter &StarDescriptorWriter::writeBuffer(uint32_t binding, vk::De
         }
     }
 
-    this->writeSets.push_back(FullDescriptorInfo(bufferInfos, bindingDescription.descriptorType, binding));
+    this->m_writeSets.push_back(FullDescriptorInfo(bufferInfos, bindingDescription.descriptorType, binding));
     return *this;
 }
 
 StarDescriptorWriter &StarDescriptorWriter::writeImage(uint32_t binding, vk::DescriptorImageInfo &imageInfo)
 {
-    assert(this->setLayout.bindings.count(binding) == 1 && "Layout does not contain specified binding");
+    assert(this->m_setLayout.m_bindings.count(binding) == 1 && "Layout does not contain specified binding");
 
-    auto &bindingDescription = setLayout.bindings[binding];
+    auto &bindingDescription = m_setLayout.m_bindings[binding];
     assert(bindingDescription.descriptorCount == 1 && "Binding single descriptor info, but binding expects multiple");
 
     // Replace an existing write for this binding: rebuilds (e.g. a material resource swap) reuse one writer for the
     // lifetime of the set, so appending would grow writeSets without bound.
-    for (auto &set : this->writeSets)
+    for (auto &set : this->m_writeSets)
     {
         if (set.binding == binding)
         {
@@ -221,7 +221,7 @@ StarDescriptorWriter &StarDescriptorWriter::writeImage(uint32_t binding, vk::Des
         }
     }
 
-    this->writeSets.push_back(FullDescriptorInfo(imageInfo, bindingDescription.descriptorType, binding));
+    this->m_writeSets.push_back(FullDescriptorInfo(imageInfo, bindingDescription.descriptorType, binding));
 
     return *this;
 }
@@ -230,7 +230,7 @@ vk::DescriptorSet StarDescriptorWriter::build()
 {
     if (m_allocatedSet == VK_NULL_HANDLE)
     {
-        bool success = this->pool.allocateDescriptorSet(setLayout.getDescriptorSetLayout(), m_allocatedSet);
+        bool success = this->m_pool.allocateDescriptorSet(m_setLayout.getDescriptorSetLayout(), m_allocatedSet);
         if (!success)
         {
             STAR_THROW("Failed to allocate descriptor set");
@@ -246,7 +246,7 @@ void StarDescriptorWriter::overwrite(vk::DescriptorSet &set)
 {
     std::vector<vk::WriteDescriptorSet> nSet;
 
-    for (auto &write : this->writeSets)
+    for (auto &write : this->m_writeSets)
     {
         auto newSet = write.getSetInfo();
         newSet.dstSet = set;

@@ -23,35 +23,35 @@ class StarDescriptorSetLayout
                             uint32_t count = 1);
         std::unique_ptr<StarDescriptorSetLayout> build() const
         {
-            return std::make_unique<StarDescriptorSetLayout>(this->bindings);
+            return std::make_unique<StarDescriptorSetLayout>(this->m_bindings);
         }
         std::unique_ptr<StarDescriptorSetLayout> build(core::device::StarDevice &device) const
         {
-            auto newLayout = std::make_unique<StarDescriptorSetLayout>(bindings);
+            auto newLayout = std::make_unique<StarDescriptorSetLayout>(m_bindings);
             newLayout->prepRender(device);
             return newLayout;
         }
 
       private:
-        std::unordered_map<uint32_t, vk::DescriptorSetLayoutBinding> bindings{};
+        std::unordered_map<uint32_t, vk::DescriptorSetLayoutBinding> m_bindings{};
     };
 
     StarDescriptorSetLayout(std::unordered_map<uint32_t, vk::DescriptorSetLayoutBinding> bindings)
-        : bindings(std::move(bindings)) {};
+        : m_bindings(std::move(bindings)) {};
 
     bool isCompatibleWith(const StarDescriptorSetLayout &compare) const;
 
     vk::DescriptorSetLayout getDescriptorSetLayout()
     {
-        assert(this->descriptorSetLayout != VK_NULL_HANDLE && "Descriptor set layout has not been built. Call build() "
+        assert(this->m_descriptorSetLayout != VK_NULL_HANDLE && "Descriptor set layout has not been built. Call build() "
                                                               "on this object before attempting to get the layout");
 
-        return this->descriptorSetLayout;
+        return this->m_descriptorSetLayout;
     };
 
     const std::unordered_map<uint32_t, vk::DescriptorSetLayoutBinding> &getBindings()
     {
-        return this->bindings;
+        return this->m_bindings;
     }
 
     void prepRender(core::device::StarDevice &device);
@@ -59,8 +59,8 @@ class StarDescriptorSetLayout
     void cleanupRender(core::device::StarDevice &device);
 
   private:
-    std::unordered_map<uint32_t, vk::DescriptorSetLayoutBinding> bindings;
-    vk::DescriptorSetLayout descriptorSetLayout{VK_NULL_HANDLE};
+    std::unordered_map<uint32_t, vk::DescriptorSetLayoutBinding> m_bindings;
+    vk::DescriptorSetLayout m_descriptorSetLayout{VK_NULL_HANDLE};
 
     vk::DescriptorSetLayout buildSetLayout(star::core::device::StarDevice &device) const;
     // allow access to the descriptor writer
@@ -83,9 +83,9 @@ class StarDescriptorPool
       protected:
       private:
         core::device::StarDevice &m_device;
-        std::vector<vk::DescriptorPoolSize> poolSizes;
-        uint32_t maxSets = 50;
-        vk::DescriptorPoolCreateFlags poolFlags{};
+        std::vector<vk::DescriptorPoolSize> m_poolSizes;
+        uint32_t m_maxSets = 50;
+        vk::DescriptorPoolCreateFlags m_poolFlags{};
     };
 
     StarDescriptorPool(core::device::StarDevice &device, uint32_t maxSets, vk::DescriptorPoolCreateFlags poolFlags,
@@ -102,7 +102,7 @@ class StarDescriptorPool
 
   private:
     core::device::StarDevice &m_device;
-    vk::DescriptorPool descriptorPool;
+    vk::DescriptorPool m_descriptorPool;
 
     // allow this class to read the private info of StarDescriptorSetLayout for construction
     friend class StarDescriptorWriter;
@@ -154,8 +154,8 @@ class StarDescriptorWriter
 
     vk::DescriptorSet m_allocatedSet{VK_NULL_HANDLE};
     core::device::StarDevice &m_device;
-    StarDescriptorSetLayout &setLayout;
-    StarDescriptorPool &pool;
-    std::vector<FullDescriptorInfo> writeSets;
+    StarDescriptorSetLayout &m_setLayout;
+    StarDescriptorPool &m_pool;
+    std::vector<FullDescriptorInfo> m_writeSets;
 };
 } // namespace star

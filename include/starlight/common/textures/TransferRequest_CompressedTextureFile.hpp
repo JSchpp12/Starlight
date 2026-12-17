@@ -17,8 +17,8 @@ class CompressedTextureFile : public TransferRequest::Texture
   public:
     CompressedTextureFile(uint32_t graphicsQueueFamilyIndex, vk::PhysicalDeviceProperties deviceProperties,
                           std::unique_ptr<SharedCompressedTexture> compressedTexture)
-        : graphicsQueueFamilyIndex(std::move(graphicsQueueFamilyIndex)), deviceProperties(std::move(deviceProperties)),
-          compressedTexture(std::move(compressedTexture)) {};
+        : m_graphicsQueueFamilyIndex(std::move(graphicsQueueFamilyIndex)), m_deviceProperties(std::move(deviceProperties)),
+          m_compressedTexture(std::move(compressedTexture)) {};
 
     virtual std::unique_ptr<StarBuffers::Buffer> createStagingBuffer(core::device::StarDevice &device) const override;
 
@@ -35,8 +35,8 @@ class CompressedTextureFile : public TransferRequest::Texture
     static bool IsFileCompressedTexture(const std::string &filePath);
 
   private:
-    uint32_t graphicsQueueFamilyIndex;
-    vk::PhysicalDeviceProperties deviceProperties;
-    std::unique_ptr<SharedCompressedTexture> compressedTexture = nullptr;
+    uint32_t m_graphicsQueueFamilyIndex;
+    vk::PhysicalDeviceProperties m_deviceProperties;
+    std::unique_ptr<SharedCompressedTexture> m_compressedTexture = nullptr;
 };
 } // namespace star::TransferRequest

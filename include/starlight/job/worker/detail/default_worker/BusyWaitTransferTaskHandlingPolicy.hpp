@@ -50,7 +50,7 @@ template <size_t TQueueSize> class BusyWaitTransferTaskHandlingPolicy
 
     ~BusyWaitTransferTaskHandlingPolicy()
     {
-        if (thread.joinable())
+        if (m_thread.joinable())
         {
             stopThread();
         }
@@ -66,7 +66,7 @@ template <size_t TQueueSize> class BusyWaitTransferTaskHandlingPolicy
 
     void queueTask(void *task)
     {
-        if (!thread.joinable())
+        if (!m_thread.joinable())
             STAR_THROW("Attempted to queue task for transfer worker which has stopped or is not running");
 
         TransferTask *typedTask = static_cast<TransferTask *>(task);
@@ -80,7 +80,7 @@ template <size_t TQueueSize> class BusyWaitTransferTaskHandlingPolicy
 
     bool isTaskQueueFull(const void *task) const noexcept
     {
-        if (!thread.joinable())
+        if (!m_thread.joinable())
         {
             star::core::logging::warning(
                 "Attempted to get queue information for worker which has stopped or is not running");
@@ -111,7 +111,7 @@ template <size_t TQueueSize> class BusyWaitTransferTaskHandlingPolicy
     std::shared_ptr<job::TaskContainer<TransferTask, TQueueSize>> m_highPriorityTasks = nullptr;
     std::shared_ptr<job::TaskContainer<TransferTask, TQueueSize>> m_standardTasks = nullptr;
     TaskContainer<complete_tasks::CompleteTask, 128> *m_completeMessages = nullptr;
-    boost::thread thread;
+    boost::thread m_thread;
     std::string m_workerName;
     uint16_t m_taskTypeTag{0};
 
@@ -123,15 +123,15 @@ template <size_t TQueueSize> class BusyWaitTransferTaskHandlingPolicy
         m_shouldRun->store(true);
         m_highPriorityTasks = std::make_shared<job::TaskContainer<TransferTask, TQueueSize>>();
         m_standardTasks = std::make_shared<job::TaskContainer<TransferTask, TQueueSize>>();
-        thread = boost::thread(
+        m_thread = boost::thread(
             [this, highPriority = m_highPriorityTasks, standard = m_standardTasks]() { threadFunction(); });
     }
 
     void stopThread()
     {
         m_shouldRun->store(false);
-        if (thread.joinable())
-            thread.join();
+        if (m_thread.joinable())
+            m_thread.join();
     }
 
     void wait()

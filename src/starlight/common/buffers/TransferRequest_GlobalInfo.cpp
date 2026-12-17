@@ -72,11 +72,11 @@ void star::TransferRequest::GlobalInfo::writeDataToStageBuffer(star::StarBuffers
 
     // update global ubo
     GlobalUniformBufferObject globalUbo;
-    globalUbo.proj = this->camera.getProjectionMatrix();
+    globalUbo.proj = this->m_camera.getProjectionMatrix();
     // glm designed for openGL where the Y coordinate of the flip coordinates is inverted. Fix this by flipping the sign
     // on the scaling factor of the Y axis in the projection matrix.
-    globalUbo.view = this->camera.getViewMatrix();
-    globalUbo.inverseView = glm::inverse(this->camera.getViewMatrix());
+    globalUbo.view = this->m_camera.getViewMatrix();
+    globalUbo.inverseView = glm::inverse(this->m_camera.getViewMatrix());
 
     buffer.writeToBuffer(&globalUbo, mapped, sizeof(globalUbo));
 

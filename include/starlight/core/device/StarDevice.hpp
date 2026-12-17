@@ -94,24 +94,24 @@ class StarDevice : public star::common::IRenderDevice
 #pragma region getters
     vk::PhysicalDevice getPhysicalDevice()
     {
-        return this->physicalDevice;
+        return this->m_physicalDevice;
     }
     inline vk::Device &getVulkanDevice()
     {
-        return this->vulkanDevice;
+        return this->m_vulkanDevice;
     }
     void *getNativeDevice() override
     {
-        return static_cast<void *>(vulkanDevice);
+        return static_cast<void *>(m_vulkanDevice);
     }
     Allocator &getAllocator()
     {
-        return allocator;
+        return m_allocator;
     }
 
     core::SwapChainSupportDetails getSwapchainSupport(vk::SurfaceKHR surface)
     {
-        return QuerySwapchainSupport(this->physicalDevice, surface);
+        return QuerySwapchainSupport(this->m_physicalDevice, surface);
     }
 #pragma endregion
 
@@ -141,9 +141,9 @@ class StarDevice : public star::common::IRenderDevice
 #pragma endregion
 
   protected:
-    star::Allocator allocator;
-    vk::Device vulkanDevice = VK_NULL_HANDLE;
-    vk::PhysicalDevice physicalDevice = VK_NULL_HANDLE;
+    star::Allocator m_allocator;
+    vk::Device m_vulkanDevice = VK_NULL_HANDLE;
+    vk::PhysicalDevice m_physicalDevice = VK_NULL_HANDLE;
     std::optional<vk::SurfaceKHR> m_renderingSurface{std::nullopt};
 
     StarDevice(star::Allocator allocator, vk::Device device, vk::PhysicalDevice physicalDevice);

@@ -4,11 +4,11 @@ namespace star::service::detail::queue_ownership
 {
 QueueOwnershipTracker::QueueOwnershipTracker(std::vector<StarQueueFamily> reqQueueFamilies)
     : m_regQueueFamilies(std::move(reqQueueFamilies)),
-      isQueueAvailable(std::vector<std::vector<bool>>(m_regQueueFamilies.size()))
+      m_isQueueAvailable(std::vector<std::vector<bool>>(m_regQueueFamilies.size()))
 {
     for (size_t i = 0; i < m_regQueueFamilies.size(); i++)
     {
-        this->isQueueAvailable.at(i) = std::vector<bool>(m_regQueueFamilies.at(i).getQueueCount(), true);
+        this->m_isQueueAvailable.at(i) = std::vector<bool>(m_regQueueFamilies.at(i).getQueueCount(), true);
     }
 }
 std::optional<StarQueue> QueueOwnershipTracker::giveMeQueueWithProperties(const vk::QueueFlags &capabilities,
@@ -20,11 +20,11 @@ std::optional<StarQueue> QueueOwnershipTracker::giveMeQueueWithProperties(const 
         if (this->m_regQueueFamilies.at(i).getQueueFamilyIndex() == familyIndex &&
             this->m_regQueueFamilies.at(i).doesSupport(capabilities, presentationSupport))
         {
-            for (size_t j = 0; j < this->isQueueAvailable.at(i).size(); j++)
+            for (size_t j = 0; j < this->m_isQueueAvailable.at(i).size(); j++)
             {
-                if (this->isQueueAvailable.at(i).at(j))
+                if (this->m_isQueueAvailable.at(i).at(j))
                 {
-                    this->isQueueAvailable.at(i).at(j) = false;
+                    this->m_isQueueAvailable.at(i).at(j) = false;
                     return std::make_optional(m_regQueueFamilies.at(i).getQueues().at(j));
                 }
             }

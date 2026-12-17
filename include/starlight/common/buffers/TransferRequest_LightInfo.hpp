@@ -12,7 +12,7 @@ class LightInfo : public Buffer
 {
   public:
     LightInfo(const uint32_t &numLights, const uint32_t &graphicsQueueFamilyIndex)
-        : graphicsQueueFamilyIndex(graphicsQueueFamilyIndex), m_numLights(numLights)
+        : m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex), m_numLights(numLights)
     {
     }
 
@@ -33,7 +33,7 @@ class LightInfo : public Buffer
         uint32_t numLights;
     };
 
-    const uint32_t graphicsQueueFamilyIndex;
+    const uint32_t m_graphicsQueueFamilyIndex;
     uint32_t m_numLights;
 };
 } // namespace star::TransferRequest

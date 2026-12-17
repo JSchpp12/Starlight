@@ -40,9 +40,9 @@ class SharedCompressedTexture
 
   private:
     std::string m_pathToFile;
-    ktx_transcode_fmt_e selectedTranscodeTargetFormat;
+    ktx_transcode_fmt_e m_selectedTranscodeTargetFormat;
     ktxTexture2 *m_compTexture{nullptr};
-    bool hasBeenTranscoded = false;
+    bool m_hasBeenTranscoded = false;
 
     /// @brief Will create compressed texture with default non-compressed texture format
     /// @param pathToFile

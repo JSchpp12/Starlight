@@ -497,50 +497,50 @@ StarDevice StarDevice::Builder::build()
 }
 
 StarDevice::StarDevice(StarDevice &&other) noexcept
-    : vulkanDevice(other.vulkanDevice), allocator(std::move(other.allocator)), physicalDevice(other.physicalDevice)
+    : m_vulkanDevice(other.m_vulkanDevice), m_allocator(std::move(other.m_allocator)), m_physicalDevice(other.m_physicalDevice)
 {
-    other.vulkanDevice = VK_NULL_HANDLE;
+    other.m_vulkanDevice = VK_NULL_HANDLE;
 }
 
 StarDevice &StarDevice::operator=(StarDevice &&other) noexcept
 {
     if (this != &other)
     {
-        vulkanDevice = std::move(other.vulkanDevice);
-        allocator = std::move(other.allocator);
-        physicalDevice = std::move(other.physicalDevice);
+        m_vulkanDevice = std::move(other.m_vulkanDevice);
+        m_allocator = std::move(other.m_allocator);
+        m_physicalDevice = std::move(other.m_physicalDevice);
 
-        other.vulkanDevice = VK_NULL_HANDLE;
+        other.m_vulkanDevice = VK_NULL_HANDLE;
     }
 
     return *this;
 }
 
 StarDevice::StarDevice(star::Allocator allocator, vk::Device device, vk::PhysicalDevice physicalDevice)
-    : allocator(std::move(allocator)), vulkanDevice(std::move(device)), physicalDevice(std::move(physicalDevice))
+    : m_allocator(std::move(allocator)), m_vulkanDevice(std::move(device)), m_physicalDevice(std::move(physicalDevice))
 {
 }
 
 StarDevice::StarDevice(star::Allocator allocator, vk::Device device, vk::PhysicalDevice physicalDevice,
                        vk::SurfaceKHR optionalRenderingSurface)
-    : allocator(std::move(allocator)), vulkanDevice(std::move(device)), physicalDevice(std::move(physicalDevice)),
+    : m_allocator(std::move(allocator)), m_vulkanDevice(std::move(device)), m_physicalDevice(std::move(physicalDevice)),
       m_renderingSurface(std::move(optionalRenderingSurface))
 {
 }
 
 StarDevice::~StarDevice()
 {
-    if (vulkanDevice != VK_NULL_HANDLE)
+    if (m_vulkanDevice != VK_NULL_HANDLE)
     {
-        allocator.cleanupRender();
-        vulkanDevice.destroy();
-        vulkanDevice = VK_NULL_HANDLE;
+        m_allocator.cleanupRender();
+        m_vulkanDevice.destroy();
+        m_vulkanDevice = VK_NULL_HANDLE;
     }
 }
 
 QueueFamilyIndices StarDevice::getQueueInfo()
 {
-    return FindQueueFamilies(physicalDevice, m_renderingSurface.has_value() ? &m_renderingSurface.value() : nullptr);
+    return FindQueueFamilies(m_physicalDevice, m_renderingSurface.has_value() ? &m_renderingSurface.value() : nullptr);
 }
 
 QueueFamilyIndices StarDevice::FindQueueFamilies(const vk::PhysicalDevice &device,
@@ -573,7 +573,7 @@ uint32_t StarDevice::findMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags
     1. memoryTypes
     2. memoryHeaps - distinct memory resources (dedicated VRAM or swap space)
     */
-    vk::PhysicalDeviceMemoryProperties memProperties = this->physicalDevice.getMemoryProperties();
+    vk::PhysicalDeviceMemoryProperties memProperties = this->m_physicalDevice.getMemoryProperties();
 
     for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
     {
@@ -596,7 +596,7 @@ bool StarDevice::verifyImageCreate(vk::ImageCreateInfo imageInfo)
 {
     try
     {
-        vk::ImageFormatProperties pros = this->physicalDevice.getImageFormatProperties(
+        vk::ImageFormatProperties pros = this->m_physicalDevice.getImageFormatProperties(
             imageInfo.format, imageInfo.imageType, imageInfo.tiling, imageInfo.usage, imageInfo.flags);
     }
     catch (const std::exception &ex)
@@ -618,7 +618,7 @@ bool StarDevice::findSupportedFormat(const std::vector<vk::Format> &candidates, 
         // linearTilingFeatures
         // optimalTilingFeatures
         // bufferFeatures
-        vk::FormatProperties props = this->physicalDevice.getFormatProperties(format);
+        vk::FormatProperties props = this->m_physicalDevice.getFormatProperties(format);
 
         // check if the properties matches the requirenments for tiling
         if (tiling == vk::ImageTiling::eLinear && (props.linearTilingFeatures & features) == features)
@@ -648,7 +648,7 @@ void StarDevice::createBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFla
         vk::SharingMode::eExclusive; // buffers can be owned by specific queue family or shared between them at the same
                                      // time. This only used for graphics queue
 
-    buffer = this->vulkanDevice.createBuffer(bufferInfo);
+    buffer = this->m_vulkanDevice.createBuffer(bufferInfo);
 
     if (!buffer)
     {
@@ -662,7 +662,7 @@ void StarDevice::createBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFla
        bufferInfo.useage and bufferInfo.flags)
         3. memoryTypeBits - bit fied of the memory types that are suitable for the buffer
     */
-    vk::MemoryRequirements memRequirenments = this->vulkanDevice.getBufferMemoryRequirements(buffer);
+    vk::MemoryRequirements memRequirenments = this->m_vulkanDevice.getBufferMemoryRequirements(buffer);
 
     assert(size <= memRequirenments.size);
 
@@ -671,7 +671,7 @@ void StarDevice::createBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFla
     allocInfo.allocationSize = memRequirenments.size;
     allocInfo.memoryTypeIndex = findMemoryType(memRequirenments.memoryTypeBits, properties);
 
-    bufferMemory = this->vulkanDevice.allocateMemory(allocInfo);
+    bufferMemory = this->m_vulkanDevice.allocateMemory(allocInfo);
 
     // should not call vkAllocateMemory for every object. Bundle objects into one call and use offsets
     if (!bufferMemory)
@@ -681,34 +681,34 @@ void StarDevice::createBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFla
 
     // 4th argument: offset within the region of memory. Since memory is allocated specifically for this vertex buffer,
     // the offset is 0 if not 0, required to be divisible by memRequirenments.alignment
-    this->vulkanDevice.bindBufferMemory(buffer, bufferMemory, 0);
+    this->m_vulkanDevice.bindBufferMemory(buffer, bufferMemory, 0);
 }
 
 void StarDevice::createImageWithInfo(const vk::ImageCreateInfo &imageInfo, vk::MemoryPropertyFlags properties,
                                      vk::Image &image, vk::DeviceMemory &imageMemory)
 {
 
-    image = this->vulkanDevice.createImage(imageInfo);
+    image = this->m_vulkanDevice.createImage(imageInfo);
     if (!image)
     {
         STAR_THROW("Failed to create vulkan image");
     }
 
     /* Allocate the memory for the imag*/
-    vk::MemoryRequirements memRequirements = this->vulkanDevice.getImageMemoryRequirements(image);
+    vk::MemoryRequirements memRequirements = this->m_vulkanDevice.getImageMemoryRequirements(image);
 
     vk::MemoryAllocateInfo allocInfo{};
     allocInfo.sType = vk::StructureType::eMemoryAllocateInfo;
     allocInfo.allocationSize = memRequirements.size;
     allocInfo.memoryTypeIndex = findMemoryType(memRequirements.memoryTypeBits, properties);
 
-    imageMemory = this->vulkanDevice.allocateMemory(allocInfo);
+    imageMemory = this->m_vulkanDevice.allocateMemory(allocInfo);
     if (!imageMemory)
     {
         STAR_THROW("Failed to allocate image memory");
     }
 
-    this->vulkanDevice.bindImageMemory(image, imageMemory, 0);
+    this->m_vulkanDevice.bindImageMemory(image, imageMemory, 0);
 }
 
 core::SwapChainSupportDetails StarDevice::QuerySwapchainSupport(const vk::PhysicalDevice &device,
@@ -788,7 +788,7 @@ void StarDevice::assignDebugName(vk::ObjectType objectType, uint64_t objectHandl
                                                    .setObjectType(objectType)
                                                    .setObjectHandle(objectHandle)
                                                    .setPObjectName(name.c_str());
-    this->vulkanDevice.setDebugUtilsObjectNameEXT(nameInfo);
+    this->m_vulkanDevice.setDebugUtilsObjectNameEXT(nameInfo);
 #else
     static_cast<void>(objectType);
     static_cast<void>(objectHandle);

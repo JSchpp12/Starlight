@@ -12,7 +12,7 @@ class StarShader
 {
   public:
     StarShader() = default;
-    explicit StarShader(star::Shader_Stage stage) : stage(stage)
+    explicit StarShader(star::Shader_Stage stage) : m_stage(stage)
     {
     }
 
@@ -33,7 +33,7 @@ class StarShader
 
     star::Shader_Stage getStage() const
     {
-        return this->stage;
+        return this->m_stage;
     }
 
     vk::ShaderModule getModule() const
@@ -49,6 +49,6 @@ class StarShader
     void createModule(vk::Device device, const std::vector<uint32_t> &compiledCode);
 
     vk::ShaderModule m_module = VK_NULL_HANDLE;
-    star::Shader_Stage stage = star::Shader_Stage::none;
+    star::Shader_Stage m_stage = star::Shader_Stage::none;
 };
 } // namespace star

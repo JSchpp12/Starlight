@@ -11,7 +11,7 @@ public:
 	/// Set the time of last frame draw to the current time. 
 	/// </summary>
 	void updateLastFrameTime() {
-		lastFrameTime = std::chrono::steady_clock::now();
+		m_lastFrameTime = std::chrono::steady_clock::now();
 	}
 
 	/// <summary>
@@ -20,7 +20,7 @@ public:
 	/// <returns></returns>
 	double timeElapsedLastFrameSeconds() {
 		auto now = std::chrono::steady_clock::now();
-		std::chrono::duration<double> elapsedSeconds = now - lastFrameTime;
+		std::chrono::duration<double> elapsedSeconds = now - m_lastFrameTime;
 		return elapsedSeconds.count();
 	}
 
@@ -28,6 +28,6 @@ public:
 protected:
 
 private:
-	std::chrono::steady_clock::time_point lastFrameTime = std::chrono::steady_clock::now();
+	std::chrono::steady_clock::time_point m_lastFrameTime = std::chrono::steady_clock::now();
 };
 }

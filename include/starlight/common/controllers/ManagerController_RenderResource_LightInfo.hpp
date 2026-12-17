@@ -11,7 +11,7 @@ class LightInfo : public ManagerController::RenderResource::Buffer
 {
   public:
     LightInfo(uint8_t numFramesInFlight, const std::shared_ptr<std::vector<Light>> lights)
-        : lights(lights), lastWriteNumLights(std::vector<uint32_t>(numFramesInFlight))
+        : m_lights(lights), m_lastWriteNumLights(std::vector<uint32_t>(numFramesInFlight))
     {
     }
     virtual ~LightInfo() = default;
@@ -22,8 +22,8 @@ class LightInfo : public ManagerController::RenderResource::Buffer
     }
 
   protected:
-    const std::shared_ptr<std::vector<Light>> lights;
-    std::vector<uint32_t> lastWriteNumLights;
+    const std::shared_ptr<std::vector<Light>> m_lights;
+    std::vector<uint32_t> m_lastWriteNumLights;
 
     std::unique_ptr<TransferRequest::Buffer> createTransferRequest(core::device::DeviceContext &context,
                                                                    uint8_t frameInFlightIndex) override;

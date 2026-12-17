@@ -54,7 +54,6 @@ class DescriptorPool : public Manager<DescriptorPoolRecord, DescriptorPoolReques
     void init(const uint8_t &numFramesInFlight, device::StarDevice *device, common::EventBus &bus);
 
   private:
-    std::unique_ptr<StarDescriptorPool> currentPool;
     Handle m_defaultPoolSlot;
     Handle m_engineSceneInitCallbackDone;
     uint8_t m_numFramesInFlight{0};
@@ -76,7 +75,5 @@ class DescriptorPool : public Manager<DescriptorPoolRecord, DescriptorPoolReques
     void notificationFromEventBusHandleDelete(const Handle &noLongerNeededSubscriberHandle);
 
     std::vector<std::pair<vk::DescriptorType, const uint32_t>> emitAndGetRequests();
-
-    static std::unordered_map<vk::DescriptorType, int> actives;
 };
 } // namespace star::core::device::manager

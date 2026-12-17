@@ -47,43 +47,43 @@ class Texture
     vk::ImageLayout &getImageLayout()
     {
         static vk::ImageLayout blankLayout = vk::ImageLayout::eUndefined;
-        return memoryResources ? memoryResources->trackedImageLayout : blankLayout;
+        return m_memoryResources ? m_memoryResources->trackedImageLayout : blankLayout;
     }
     const vk::Extent3D &getBaseExtent() const
     {
         // A blank texture (failed transfer) has no resources and a zero extent; only sanity-check real textures.
-        if (memoryResources)
-            assert(baseExtent.height != 0 && baseExtent.width != 0 && baseExtent.depth != 0);
+        if (m_memoryResources)
+            assert(m_baseExtent.height != 0 && m_baseExtent.width != 0 && m_baseExtent.depth != 0);
 
-        return baseExtent;
+        return m_baseExtent;
     }
     const vk::ImageLayout &getImageLayout() const
     {
         static const vk::ImageLayout blankLayout = vk::ImageLayout::eUndefined;
-        return memoryResources ? memoryResources->trackedImageLayout : blankLayout;
+        return m_memoryResources ? m_memoryResources->trackedImageLayout : blankLayout;
     }
     void setImageLayout(vk::ImageLayout imageLayout)
     {
-        if (memoryResources)
-            memoryResources->trackedImageLayout = std::move(imageLayout);
+        if (m_memoryResources)
+            m_memoryResources->trackedImageLayout = std::move(imageLayout);
     }
     void cleanupRender(vk::Device &device)
     {
-        if (memoryResources)
+        if (m_memoryResources)
         {
-            memoryResources->cleanupRender(device);
+            m_memoryResources->cleanupRender(device);
         }
     }
     /// @brief The image, or a null handle when this is a blank texture (for example a failed transfer).
     const vk::Image &getVulkanImage() const
     {
         static const vk::Image blankImage{};
-        return memoryResources ? memoryResources->image : blankImage;
+        return m_memoryResources ? m_memoryResources->image : blankImage;
     }
     const std::optional<vk::Sampler> &getSampler() const
     {
         static const std::optional<vk::Sampler> blankSampler{};
-        return memoryResources ? memoryResources->sampler : blankSampler;
+        return m_memoryResources ? m_memoryResources->sampler : blankSampler;
     }
     /// @brief All views created for this texture, keyed by {format, view type}.
     /// @details A single image can expose several views (e.g. a cube view for sampling and a 2D-array view for
@@ -93,21 +93,21 @@ class Texture
     const TextureView &getImageView() const
     {
         static const TextureView blankViews{};
-        return memoryResources ? memoryResources->views : blankViews;
+        return m_memoryResources ? m_memoryResources->views : blankViews;
     }
     const vk::Format &getBaseFormat() const
     {
-        return this->baseFormat;
+        return this->m_baseFormat;
     }
     const uint32_t &getMipmapLevels() const
     {
-        return this->mipmapLevels;
+        return this->m_mipmapLevels;
     }
 
   protected:
-    std::shared_ptr<Resources> memoryResources = std::shared_ptr<Resources>();
-    vk::Format baseFormat;
-    uint32_t mipmapLevels = 0;
-    vk::Extent3D baseExtent = {0, 0, 0};
+    std::shared_ptr<Resources> m_memoryResources = std::shared_ptr<Resources>();
+    vk::Format m_baseFormat;
+    uint32_t m_mipmapLevels = 0;
+    vk::Extent3D m_baseExtent = {0, 0, 0};
 };
 } // namespace star::StarTextures

@@ -18,9 +18,9 @@
 
 using json = nlohmann::json;
 
-std::map<star::Config_Settings, std::string> star::ConfigFile::settings = {};
+std::map<star::Config_Settings, std::string> star::ConfigFile::m_settings = {};
 
-std::map<std::string, star::Config_Settings> star::ConfigFile::availableSettings = {
+std::map<std::string, star::Config_Settings> star::ConfigFile::m_availableSettings = {
     std::pair<std::string, star::Config_Settings>("app_name", star::Config_Settings::app_name),
     std::pair<std::string, star::Config_Settings>("media_directory", star::Config_Settings::mediadirectory),
     std::pair<std::string, star::Config_Settings>("texture_filtering", star::Config_Settings::texture_filtering),
@@ -98,7 +98,7 @@ void star::ConfigFile::applyDefaults(std::map<std::string, std::string> values)
     // the single value used for the setting regardless of file contents.
     const auto effectiveMediaDir = file_helpers::GetMediaDirectory();
 
-    for (auto &[jsonKey, configKey] : availableSettings)
+    for (auto &[jsonKey, configKey] : m_availableSettings)
     {
         if (auto it = values.find(jsonKey); it != values.end())
         {
@@ -114,11 +114,11 @@ void star::ConfigFile::applyDefaults(std::map<std::string, std::string> values)
                         << "'; media assets are assumed to live next to the executable: " << effectiveMediaDir.string();
                     core::logging::warning(oss.str());
                 }
-                settings[configKey] = effectiveMediaDir.string();
+                m_settings[configKey] = effectiveMediaDir.string();
             }
             else
             {
-                settings[configKey] = it->second;
+                m_settings[configKey] = it->second;
             }
             values.erase(it);
         }
@@ -127,20 +127,20 @@ void star::ConfigFile::applyDefaults(std::map<std::string, std::string> values)
             switch (configKey)
             {
             case Config_Settings::mediadirectory:
-                settings[configKey] = effectiveMediaDir.string();
+                m_settings[configKey] = effectiveMediaDir.string();
                 break;
             case Config_Settings::texture_filtering:
-                settings[configKey] = "linear";
+                m_settings[configKey] = "linear";
                 break;
             case Config_Settings::texture_anisotropy:
-                settings[configKey] = "0";
+                m_settings[configKey] = "0";
                 break;
             case Config_Settings::frames_in_flight:
-                settings[configKey] = "2";
+                m_settings[configKey] = "2";
                 break;
             case Config_Settings::tmp_directory: {
                 const auto path = file_helpers::GetExecutableDirectory() / "tmp";
-                settings[configKey] = path.string();
+                m_settings[configKey] = path.string();
 
                 if (!std::filesystem::exists(path))
                 {
@@ -150,34 +150,34 @@ void star::ConfigFile::applyDefaults(std::map<std::string, std::string> values)
                 break;
             }
             case Config_Settings::scene_file:
-                settings[configKey] = "StarScene.json";
+                m_settings[configKey] = "StarScene.json";
                 break;
             case Config_Settings::max_image_worker_count:
-                settings[configKey] = "2";
+                m_settings[configKey] = "2";
                 break;
             case Config_Settings::resolution_x:
-                settings[configKey] = "1920";
+                m_settings[configKey] = "1920";
                 break;
             case Config_Settings::resolution_y:
-                settings[configKey] = "1080";
+                m_settings[configKey] = "1080";
                 break;
             case Config_Settings::app_name:
-                settings[configKey] = "Starlight App";
+                m_settings[configKey] = "Starlight App";
                 break;
             case Config_Settings::required_device_feature_gpu_index:
-                settings[configKey] = "-1";
+                m_settings[configKey] = "-1";
                 break;
             case Config_Settings::required_device_feature_shader_float_64:
-                settings[configKey] = "false";
+                m_settings[configKey] = "false";
                 break;
             case Config_Settings::transfer_high_priority_queue_size:
-                settings[configKey] = "low";
+                m_settings[configKey] = "low";
                 break;
             case Config_Settings::transfer_standard_priority_queue_size:
-                settings[configKey] = "low";
+                m_settings[configKey] = "low";
                 break;
             case Config_Settings::transfer_standard_priority_worker_count:
-                settings[configKey] = "0";
+                m_settings[configKey] = "0";
                 break;
             default:
                 STAR_THROW("Setting not found and has no available default: " + jsonKey);
@@ -227,8 +227,8 @@ static std::string GetSettingName(star::Config_Settings setting)
 
 std::string star::ConfigFile::getSetting(Config_Settings setting)
 {
-    auto it = settings.find(setting);
-    if (it != settings.end())
+    auto it = m_settings.find(setting);
+    if (it != m_settings.end())
     {
         return it->second;
     }

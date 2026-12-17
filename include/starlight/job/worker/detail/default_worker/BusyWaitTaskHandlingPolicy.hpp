@@ -40,7 +40,7 @@ template <typename TTask, size_t TQueueSize> class BusyWaitTaskHandlingPolicy
     BusyWaitTaskHandlingPolicy &operator=(BusyWaitTaskHandlingPolicy &&) = default;
     virtual ~BusyWaitTaskHandlingPolicy()
     {
-        if (thread.joinable())
+        if (m_thread.joinable())
         {
             stopThread();
         }
@@ -56,7 +56,7 @@ template <typename TTask, size_t TQueueSize> class BusyWaitTaskHandlingPolicy
 
     virtual void queueTask(void *task)
     {
-        if (!thread.joinable())
+        if (!m_thread.joinable())
             STAR_THROW("Attempted to queue task for worker which has stopped or is not running");
 
         TTask *typedTask = static_cast<TTask *>(task);
@@ -65,7 +65,7 @@ template <typename TTask, size_t TQueueSize> class BusyWaitTaskHandlingPolicy
 
     virtual bool isTaskQueueFull(const void *task) const noexcept
     {
-        if (!thread.joinable())
+        if (!m_thread.joinable())
         {
             star::core::logging::warning(
                 "Attempted to get queue information for worker which has stopped or is not running");
@@ -85,7 +85,7 @@ template <typename TTask, size_t TQueueSize> class BusyWaitTaskHandlingPolicy
     std::shared_ptr<boost::atomic<bool>> m_shouldRun = nullptr;
     std::shared_ptr<job::TaskContainer<TTask, TQueueSize>> m_tasks = nullptr;
     TaskContainer<complete_tasks::CompleteTask, 128> *m_completeMessages = nullptr;
-    boost::thread thread;
+    boost::thread m_thread;
     std::string m_workerName;
     uint16_t m_taskTypeTag{0};
 
@@ -95,7 +95,7 @@ template <typename TTask, size_t TQueueSize> class BusyWaitTaskHandlingPolicy
         {
             m_shouldRun->store(true);
             m_tasks = std::make_shared<job::TaskContainer<TTask, TQueueSize>>();
-            thread = boost::thread([this, tasks = m_tasks]() { threadFunction(); });
+            m_thread = boost::thread([this, tasks = m_tasks]() { threadFunction(); });
         }
         catch (const std::exception &e)
         {
@@ -114,8 +114,8 @@ template <typename TTask, size_t TQueueSize> class BusyWaitTaskHandlingPolicy
     virtual void stopThread()
     {
         m_shouldRun->store(false);
-        if (thread.joinable())
-            thread.join();
+        if (m_thread.joinable())
+            m_thread.join();
     }
 
     virtual void wait()

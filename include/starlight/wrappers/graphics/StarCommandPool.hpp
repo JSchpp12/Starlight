@@ -14,11 +14,11 @@ class StarCommandPool
 
     vk::CommandPool getVulkanCommandPool() const
     {
-        return commandPool;
+        return m_commandPool;
     }
 
   private:
-    vk::CommandPool commandPool = VK_NULL_HANDLE;
+    vk::CommandPool m_commandPool = VK_NULL_HANDLE;
 
     static vk::CommandPool CreateCommandPool(vk::Device &device, const uint32_t &familyIndex, const bool &setAutoReset);
 };

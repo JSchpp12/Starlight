@@ -4,7 +4,7 @@
 #include "core/device/managers/GraphicsContainer.hpp"
 #include "core/helper/queue/QueueHelpers.hpp"
 
-star::ManagerController::RenderResource::GlobalInfo::GlobalInfo(std::shared_ptr<StarCamera> camera) : camera(camera)
+star::ManagerController::RenderResource::GlobalInfo::GlobalInfo(std::shared_ptr<StarCamera> camera) : m_camera(camera)
 {
 }
 
@@ -31,7 +31,7 @@ std::unique_ptr<star::TransferRequest::Buffer> star::ManagerController::RenderRe
         allIndices.emplace_back(compute);
     }
 
-    return std::make_unique<TransferRequest::GlobalInfo>(*this->camera, std::move(allIndices));
+    return std::make_unique<TransferRequest::GlobalInfo>(*this->m_camera, std::move(allIndices));
 }
 
 bool star::ManagerController::RenderResource::GlobalInfo::doesFrameInFlightDataNeedUpdated(

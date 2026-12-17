@@ -11,7 +11,7 @@ class GlobalInfo : public Buffer
 {
   public:
     GlobalInfo(const StarCamera &camera, std::vector<uint32_t> queueFamilyIndices)
-        : camera(camera), m_queueFamilyIndices(std::move(queueFamilyIndices))
+        : m_camera(camera), m_queueFamilyIndices(std::move(queueFamilyIndices))
     {
     }
 
@@ -25,7 +25,7 @@ class GlobalInfo : public Buffer
     void writeDataToStageBuffer(StarBuffers::Buffer &buffer) const override;
 
   private:
-    const StarCamera camera;
+    const StarCamera m_camera;
     std::vector<uint32_t> m_queueFamilyIndices;
 
     struct GlobalUniformBufferObject

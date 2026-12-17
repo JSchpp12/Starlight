@@ -10,7 +10,7 @@ std::unique_ptr<star::StarBuffers::Buffer> star::TransferRequest::InstanceModelI
     core::device::StarDevice &device) const
 {
     const vk::DeviceSize alignmentInstanceSize =
-        StarBuffers::BufferFactory::GetAlignment(sizeof(glm::mat4), this->minUniformBufferOffsetAlignment);
+        StarBuffers::BufferFactory::GetAlignment(sizeof(glm::mat4), this->m_minUniformBufferOffsetAlignment);
 
     star::StarBuffers::Buffer builtBuffer;
     const auto makeResult =
@@ -22,13 +22,13 @@ std::unique_ptr<star::StarBuffers::Buffer> star::TransferRequest::InstanceModelI
                     .build(),
                 vk::BufferCreateInfo()
                     .setSharingMode(vk::SharingMode::eExclusive)
-                    .setSize(star::common::casts::size_t_to_unsigned_int(this->displayMatrixInfo.size() *
+                    .setSize(star::common::casts::size_t_to_unsigned_int(this->m_displayMatrixInfo.size() *
                                                                          alignmentInstanceSize))
                     .setUsage(vk::BufferUsageFlagBits::eTransferSrc),
                 "InstanceModelInfo_Src")
-            .setInstanceCount(star::common::casts::size_t_to_unsigned_int(this->displayMatrixInfo.size()))
+            .setInstanceCount(star::common::casts::size_t_to_unsigned_int(this->m_displayMatrixInfo.size()))
             .setInstanceSize(sizeof(glm::mat4))
-            .setMinOffsetAlignment(this->minUniformBufferOffsetAlignment)
+            .setMinOffsetAlignment(this->m_minUniformBufferOffsetAlignment)
             .make(&builtBuffer, 1);
     if (!makeResult)
     {
@@ -41,14 +41,14 @@ std::unique_ptr<star::StarBuffers::Buffer> star::TransferRequest::InstanceModelI
 std::unique_ptr<star::StarBuffers::Buffer> star::TransferRequest::InstanceModelInfo::createFinal(
     core::device::StarDevice &device, const std::vector<uint32_t> &transferQueueFamilyIndex) const
 {
-    std::vector<uint32_t> indices = {this->graphicsQueueFamilyIndex};
+    std::vector<uint32_t> indices = {this->m_graphicsQueueFamilyIndex};
     indices.reserve(transferQueueFamilyIndex.size() + 1);
 
     for (auto &index : transferQueueFamilyIndex)
         indices.push_back(index);
 
     const vk::DeviceSize alignmentInstanceSize =
-        StarBuffers::BufferFactory::GetAlignment(sizeof(glm::mat4), this->minUniformBufferOffsetAlignment);
+        StarBuffers::BufferFactory::GetAlignment(sizeof(glm::mat4), this->m_minUniformBufferOffsetAlignment);
 
     star::StarBuffers::Buffer builtBuffer;
     const auto makeResult =
@@ -62,13 +62,13 @@ std::unique_ptr<star::StarBuffers::Buffer> star::TransferRequest::InstanceModelI
                     .setSharingMode(vk::SharingMode::eConcurrent)
                     .setQueueFamilyIndexCount(static_cast<uint32_t>(indices.size()))
                     .setQueueFamilyIndices(indices)
-                    .setSize(star::common::casts::size_t_to_unsigned_int(this->displayMatrixInfo.size() *
+                    .setSize(star::common::casts::size_t_to_unsigned_int(this->m_displayMatrixInfo.size() *
                                                                          alignmentInstanceSize))
                     .setUsage(vk::BufferUsageFlagBits::eTransferDst | vk::BufferUsageFlagBits::eUniformBuffer),
                 "InstanceModelInfo")
-            .setInstanceCount(star::common::casts::size_t_to_unsigned_int(this->displayMatrixInfo.size()))
+            .setInstanceCount(star::common::casts::size_t_to_unsigned_int(this->m_displayMatrixInfo.size()))
             .setInstanceSize(sizeof(glm::mat4))
-            .setMinOffsetAlignment(this->minUniformBufferOffsetAlignment)
+            .setMinOffsetAlignment(this->m_minUniformBufferOffsetAlignment)
             .make(&builtBuffer, 1);
     if (!makeResult)
     {
@@ -83,9 +83,9 @@ void star::TransferRequest::InstanceModelInfo::writeDataToStageBuffer(star::Star
     void *mapped = nullptr;
     buffer.map(&mapped);
 
-    for (size_t i = 0; i < this->displayMatrixInfo.size(); ++i)
+    for (size_t i = 0; i < this->m_displayMatrixInfo.size(); ++i)
     {
-        glm::mat4 info = glm::mat4(this->displayMatrixInfo[i]);
+        glm::mat4 info = glm::mat4(this->m_displayMatrixInfo[i]);
         buffer.writeToIndex(&info, mapped, i);
     }
 

@@ -37,25 +37,25 @@ class StarCamera : public StarEntity
 
     glm::ivec2 &getResolution()
     {
-        return resolution;
+        return m_resolution;
     }
     const glm::ivec2 &getResolution() const
     {
-        return this->resolution;
+        return this->m_resolution;
     }
     float getHorizontalFieldOfView(const bool &inRadians = false) const;
     float getVerticalFieldOfView(const bool &inRadians = false) const;
     float getNearClippingDistance() const
     {
-        return this->nearClippingPlaneDistance;
+        return this->m_nearClippingPlaneDistance;
     }
     float getFarClippingDistance() const
     {
-        return this->farClippingPlaneDistance;
+        return this->m_farClippingPlaneDistance;
     }
 
   protected:
-    glm::ivec2 resolution{0, 0};
-    float horizontalFieldOfView = 90.0f, nearClippingPlaneDistance = 0.1f, farClippingPlaneDistance = 10000.0f;
+    glm::ivec2 m_resolution{0, 0};
+    float m_horizontalFieldOfView = 90.0f, m_nearClippingPlaneDistance = 0.1f, m_farClippingPlaneDistance = 10000.0f;
 };
 } // namespace star

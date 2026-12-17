@@ -32,7 +32,6 @@ class Factory
     Handle m_targetCommandBuffer;
     Handle m_sourceCommandBuffer;
     uint8_t m_targetFrameInFlightIndex;
-    vk::PipelineStageFlags m_flags;
     vk::Semaphore m_targetSemaphore = VK_NULL_HANDLE;
 };
 } // namespace star::core::waiter::sync_renderer

@@ -16,14 +16,14 @@
 
 std::string star::TransferRequest::CompressedTextureFile::getDebugDescription() const
 {
-    return compressedTexture->getPathToFile();
+    return m_compressedTexture->getPathToFile();
 }
 
 std::unique_ptr<star::StarBuffers::Buffer> star::TransferRequest::CompressedTextureFile::createStagingBuffer(
     core::device::StarDevice &device) const
 {
     ktxTexture2 *texture = nullptr;
-    this->compressedTexture->giveMeTranscodedImage(texture);
+    this->m_compressedTexture->giveMeTranscodedImage(texture);
 
     star::StarBuffers::Buffer builtBuffer;
     const auto makeResult =
@@ -51,18 +51,18 @@ std::unique_ptr<star::StarTextures::Texture> star::TransferRequest::CompressedTe
     core::device::StarDevice &device, const std::vector<uint32_t> &transferQueueFamilyIndex) const
 {
     ktxTexture2 *texture = nullptr;
-    this->compressedTexture->giveMeTranscodedImage(texture);
+    this->m_compressedTexture->giveMeTranscodedImage(texture);
 
     {
         std::ostringstream oss;
-        oss << "Compressed texture ready for upload: " << compressedTexture->getPathToFile() << " ("
+        oss << "Compressed texture ready for upload: " << m_compressedTexture->getPathToFile() << " ("
             << texture->baseWidth << "x" << texture->baseHeight << ", " << texture->numLevels << " mips, "
             << vk::to_string(static_cast<vk::Format>(texture->vkFormat)) << ", " << std::fixed << std::setprecision(1)
             << (texture->dataSize / (1024.0 * 1024.0)) << " MB)";
         core::logging::debug(oss.str());
     }
 
-    std::vector<uint32_t> indices = std::vector<uint32_t>{uint32_t(this->graphicsQueueFamilyIndex)};
+    std::vector<uint32_t> indices = std::vector<uint32_t>{uint32_t(this->m_graphicsQueueFamilyIndex)};
     indices.reserve(transferQueueFamilyIndex.size() + 1);
     for (const auto &index : transferQueueFamilyIndex)
         indices.push_back(index);
@@ -70,7 +70,7 @@ std::unique_ptr<star::StarTextures::Texture> star::TransferRequest::CompressedTe
     if (texture->baseHeight == 0)
     {
         const std::string msg =
-            "Transcoded compressed texture has a height which is 0: " + compressedTexture->getPathToFile();
+            "Transcoded compressed texture has a height which is 0: " + m_compressedTexture->getPathToFile();
 
         STAR_THROW(msg);
     }
@@ -78,12 +78,12 @@ std::unique_ptr<star::StarTextures::Texture> star::TransferRequest::CompressedTe
     if (texture->baseWidth == 0)
     {
         const std::string msg =
-            "Transcoded compressed texture has a width which is 0: " + compressedTexture->getPathToFile();
+            "Transcoded compressed texture has a width which is 0: " + m_compressedTexture->getPathToFile();
 
         STAR_THROW(msg);
     }
 
-    const std::string name = std::filesystem::path(this->compressedTexture->getPathToFile()).filename().string();
+    const std::string name = std::filesystem::path(this->m_compressedTexture->getPathToFile()).filename().string();
 
     star::StarTextures::Texture builtTexture;
     const auto makeResult =
@@ -119,10 +119,10 @@ std::unique_ptr<star::StarTextures::Texture> star::TransferRequest::CompressedTe
                                                       .setLevelCount(texture->numLevels)))
             .setSamplerInfo(vk::SamplerCreateInfo()
                                 .setAnisotropyEnable(true)
-                                .setMaxAnisotropy(StarTextures::Texture::SelectAnisotropyLevel(this->deviceProperties))
-                                .setMagFilter(StarTextures::Texture::SelectTextureFiltering(this->deviceProperties))
-                                .setMinFilter(StarTextures::Texture::SelectTextureFiltering(this->deviceProperties))
-                                .setMinFilter(StarTextures::Texture::SelectTextureFiltering(this->deviceProperties))
+                                .setMaxAnisotropy(StarTextures::Texture::SelectAnisotropyLevel(this->m_deviceProperties))
+                                .setMagFilter(StarTextures::Texture::SelectTextureFiltering(this->m_deviceProperties))
+                                .setMinFilter(StarTextures::Texture::SelectTextureFiltering(this->m_deviceProperties))
+                                .setMinFilter(StarTextures::Texture::SelectTextureFiltering(this->m_deviceProperties))
                                 .setAddressModeU(vk::SamplerAddressMode::eClampToEdge)
                                 .setAddressModeV(vk::SamplerAddressMode::eClampToEdge)
                                 .setAddressModeW(vk::SamplerAddressMode::eClampToEdge)
@@ -148,7 +148,7 @@ void star::TransferRequest::CompressedTextureFile::copyFromTransferSRCToDST(Star
                                                                             vk::CommandBuffer &commandBuffer) const
 {
     ktxTexture2 *texture = nullptr;
-    this->compressedTexture->giveMeTranscodedImage(texture);
+    this->m_compressedTexture->giveMeTranscodedImage(texture);
 
     {
         vk::ImageMemoryBarrier barrier{};
@@ -241,7 +241,7 @@ void star::TransferRequest::CompressedTextureFile::writeDataToStageBuffer(StarBu
 
     {
         ktxTexture2 *texture = nullptr;
-        this->compressedTexture->giveMeTranscodedImage(texture);
+        this->m_compressedTexture->giveMeTranscodedImage(texture);
 
         buffer.writeToBuffer(texture->pData, mapped, texture->dataSize);
     }

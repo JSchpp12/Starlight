@@ -34,7 +34,7 @@ std::unique_ptr<star::StarBuffers::Buffer> star::TransferRequest::LightInfo::cre
 std::unique_ptr<star::StarBuffers::Buffer> star::TransferRequest::LightInfo::createFinal(
     core::device::StarDevice &device, const std::vector<uint32_t> &transferQueueFamilyIndex) const
 {
-    std::vector<uint32_t> indices{this->graphicsQueueFamilyIndex};
+    std::vector<uint32_t> indices{this->m_graphicsQueueFamilyIndex};
     indices.reserve(transferQueueFamilyIndex.size() + 1);
 
     for (auto &index : transferQueueFamilyIndex)

@@ -17,58 +17,58 @@ namespace star {
 			public:
 			AllocationBuilder() = default;
 			AllocationBuilder& setFlags(const VmaAllocationCreateFlags& nFlags){
-				this->flags = nFlags;
+				this->m_flags = nFlags;
 				return *this;
 			}; 
 			AllocationBuilder& setUsage(const VmaMemoryUsage& nUsage){
-				this->usage = nUsage;
+				this->m_usage = nUsage;
 				return *this;
 			}
 			AllocationBuilder& setMemoryRequiredFlags(const vk::MemoryPropertyFlags& nRequiredFlags){
-				this->requiredFlags = nRequiredFlags;
+				(void)nRequiredFlags;
 				return *this;
 			}
 			AllocationBuilder& setMemoryPreferredFlags(const vk::MemoryPropertyFlags& nPreferredFlags){
-				this->preferredFlags = nPreferredFlags; 
+				this->m_preferredFlags = nPreferredFlags; 
 				return *this;
 			}
 			AllocationBuilder& setMemoryTypeBits(const uint32_t& nMemoryTypeBits){
-				this->memoryTypeBits = nMemoryTypeBits;
+				this->m_memoryTypeBits = nMemoryTypeBits;
 				return *this;
 			}
 			AllocationBuilder& setPriority(const float& nPriority){
-				this->priority = nPriority; 
+				this->m_priority = nPriority; 
 				return *this;
 			}
 			VmaAllocationCreateInfo build(){
 				VmaAllocationCreateInfo info = VmaAllocationCreateInfo(); 
-				info.flags = this->flags; 
-				info.usage = this->usage; 
-				info.preferredFlags = static_cast<VkMemoryPropertyFlags>(this->preferredFlags); 
-				info.memoryTypeBits = this->memoryTypeBits;
-				info.priority = this->priority; 
+				info.flags = this->m_flags; 
+				info.usage = this->m_usage; 
+				info.preferredFlags = static_cast<VkMemoryPropertyFlags>(this->m_preferredFlags); 
+				info.memoryTypeBits = this->m_memoryTypeBits;
+				info.priority = this->m_priority; 
 
 				return info; 
 			}
 
 			private:
-            VmaAllocationCreateFlags flags{}; 
-			VmaMemoryUsage usage{}; 
-			vk::MemoryPropertyFlags requiredFlags{}, preferredFlags{};
-			uint32_t memoryTypeBits = 0; 
-			float priority = 0.0f; 
+            VmaAllocationCreateFlags m_flags{}; 
+			VmaMemoryUsage m_usage{}; 
+			vk::MemoryPropertyFlags m_preferredFlags{};
+			uint32_t m_memoryTypeBits = 0; 
+			float m_priority = 0.0f; 
 		};
 		
 		Allocator() = default;
 		Allocator(vk::Device device, vk::PhysicalDevice physicalDevice, vk::Instance instance);
 
 		VmaAllocator& get() {
-			return this->allocator; 
+			return this->m_allocator; 
 		}
 
 		void cleanupRender(); 
 
 	protected:
-		VmaAllocator allocator = VmaAllocator();
+		VmaAllocator m_allocator = VmaAllocator();
 	};
 }

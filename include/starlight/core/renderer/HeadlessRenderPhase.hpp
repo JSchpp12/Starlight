@@ -68,11 +68,8 @@ class HeadlessRenderPhase : public DefaultRenderPhase
   private:
     friend class HeadlessRenderPhaseProvider;
 
-    std::vector<std::variant<pre_pass::DoNothing, pre_pass::GetImageFromNeighbor>> m_prepScheme;
-    std::vector<std::variant<post_pass::DoNothing, post_pass::PrepImageForNeighbor>> m_postScheme;
     std::vector<Handle> m_timelineSemaphores;
     vk::Device m_device{VK_NULL_HANDLE};
-    const star::core::device::manager::Image *m_imgMgr{nullptr};
     const star::core::CommandBus *m_cmdBus{nullptr};
 };
 } // namespace star::core::renderer

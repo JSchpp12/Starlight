@@ -203,7 +203,6 @@ class DeviceContext : public star::common::IDeviceContext
     std::unique_ptr<ManagerRenderResource> m_renderResourceManager;
     std::vector<service::Service> m_services;
     vk::Extent2D m_engineResolution;
-    QueueFamilyIndices m_familyIndices;
 
     std::unordered_set<uint32_t> gatherEngineDedicatedQueueFamilyIndices();
 

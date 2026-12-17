@@ -38,10 +38,6 @@ class BasicObject : public StarObject
   protected:
     std::string m_objFilePath = "";
 
-    Handle primaryVertBuffer, primaryIndbuffer;
-
-    std::string objectFilePath;
-
     std::vector<StarMesh> loadMeshes(core::device::DeviceContext &context) override;
 };
 } // namespace star
