@@ -76,7 +76,7 @@ MakeTexture &MakeTexture::setSamplerInfo(const vk::SamplerCreateInfo &nCreateInf
     return *this;
 }
 
-MakeTexture &MakeTexture::setBaseFormat(const vk::Format &nFormat)
+MakeTexture &MakeTexture::setBaseFormat(vk::Format nFormat)
 {
     m_format = nFormat;
     return *this;
@@ -178,7 +178,7 @@ std::expected<StarTextures::Texture, StarTextures::TextureFactory::TextureFactor
     createTexture() noexcept
 {
     assert(m_format.has_value());
-    const vk::Format &format = m_format.value();
+    vk::Format format = m_format.value();
 
     if (m_createNewAllocationInfo.has_value())
     {

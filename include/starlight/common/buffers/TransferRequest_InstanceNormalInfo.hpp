@@ -10,7 +10,7 @@ namespace star::TransferRequest
 class InstanceNormalInfo : public Buffer
 {
   public:
-    InstanceNormalInfo(const std::vector<StarEntity> &objectInstances, const uint32_t &graphicsQueueFamilyIndex,
+    InstanceNormalInfo(const std::vector<StarEntity> &objectInstances, uint32_t graphicsQueueFamilyIndex,
                        const vk::DeviceSize &minUniformBufferOffsetAlignment)
         : m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex),
           m_minUniformBufferOffsetAlignment(minUniformBufferOffsetAlignment),

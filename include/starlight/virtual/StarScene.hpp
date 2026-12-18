@@ -33,7 +33,7 @@ class StarScene : public core::renderer::RenderPhaseRegistry
     ~StarScene() = default;
 
     /// Function called every frame
-    void frameUpdate(core::device::DeviceContext &context, const uint8_t &frameInFlightIndex);
+    void frameUpdate(core::device::DeviceContext &context, uint8_t frameInFlightIndex);
 
     void prepRender(core::device::DeviceContext &context, const common::FrameTracker::Setup &renderImageSetup);
 

@@ -455,7 +455,7 @@ void star::core::device::DeviceContext::broadcastFrameStart()
     m_eventBus.emit(event::StartOfNextFrame{frameTracker()});
 }
 
-static vk::QueueFlags EnumToQueueFlags(const star::Queue_Type &type)
+static vk::QueueFlags EnumToQueueFlags(star::Queue_Type type)
 {
     switch (type)
     {
@@ -474,7 +474,7 @@ static vk::QueueFlags EnumToQueueFlags(const star::Queue_Type &type)
 }
 
 star::Handle star::core::device::DeviceContext::getQueueOfType(
-    const std::vector<Handle> &allQueueHandles, const star::Queue_Type &type,
+    const std::vector<Handle> &allQueueHandles, star::Queue_Type type,
     const std::unordered_set<uint32_t> *queueFamilyIndsToAvoid)
 {
     for (const auto &handle : allQueueHandles)

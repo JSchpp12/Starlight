@@ -41,7 +41,7 @@ class ManagerCommandBuffer
         vk::PipelineStageFlags waitStage = vk::PipelineStageFlags();
         bool willBeSubmittedEachFrame = false;
         bool recordOnce = false;
-        std::optional<std::function<void(const int &)>> beforeBufferSubmissionCallback = std::nullopt;
+        std::optional<std::function<void(int)>> beforeBufferSubmissionCallback = std::nullopt;
         std::optional<BufferSubmissionOverride> overrideBufferSubmissionCallback = std::nullopt;
     };
     struct InUseQueueInfo
@@ -50,8 +50,7 @@ class ManagerCommandBuffer
         StarQueue *queue = nullptr;
     };
 
-    ManagerCommandBuffer(StarDevice &device, core::device::manager::Queue &queueManager,
-                         const uint8_t &numFramesInFlight,
+    ManagerCommandBuffer(StarDevice &device, core::device::manager::Queue &queueManager, uint8_t numFramesInFlight,
                          const absl::flat_hash_map<star::Queue_Type, Handle> &queuesToUse, Semaphore *semaphoreManager);
 
     void init(core::device::manager::Queue &queueManager);
@@ -72,13 +71,12 @@ class ManagerCommandBuffer
     vk::Semaphore update(StarDevice &device, const common::FrameTracker &frameTracker);
 
     /// @brief Queue frame-wide readiness conditions drained immediately before the finalization phase records.
-    bool addBeforeFinalizationCPUWait(
-        star::core::condition::ReadinessCondition condition,
-        star::core::condition::ConditionPolicy policy = {}) noexcept
+    bool addBeforeFinalizationCPUWait(star::core::condition::ReadinessCondition condition,
+                                      star::core::condition::ConditionPolicy policy = {}) noexcept
     {
         return m_beforeFinalizationWaits.insert(std::move(condition), policy);
     }
-    const InUseQueueInfo *getInUseInfoForType(const star::Queue_Type &type);
+    const InUseQueueInfo *getInUseInfoForType(star::Queue_Type type);
 
   private:
     static std::stack<Handle> m_dynamicBuffersToSubmit;
@@ -95,6 +93,6 @@ class ManagerCommandBuffer
 
     void handleDynamicBufferRequests();
 
-    InUseQueueInfo *selectQueueForType(const star::Queue_Type &type);
+    InUseQueueInfo *selectQueueForType(star::Queue_Type type);
 };
 } // namespace star::core::device::manager

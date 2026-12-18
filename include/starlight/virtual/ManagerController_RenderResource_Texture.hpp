@@ -11,7 +11,7 @@
 //     Texture() = default;
 //     virtual ~Texture() = default;
 
-//     Texture(const uint8_t &frameInFlightIndexToUpdateOn)
+//     Texture(uint8_t frameInFlightIndexToUpdateOn)
 //         : star::ManagerController::Controller<TransferRequest::Texture>(frameInFlightIndexToUpdateOn)
 //     {
 //     }

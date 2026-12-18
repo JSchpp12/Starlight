@@ -43,7 +43,7 @@ struct GraphicsContainer
     };
     ~GraphicsContainer() = default;
 
-    void init(StarDevice *device, common::EventBus &bus, job::TaskManager &taskSystem, const uint8_t &numFramesInFlight)
+    void init(StarDevice *device, common::EventBus &bus, job::TaskManager &taskSystem, uint8_t numFramesInFlight)
     {
         queueManager.init(device);
         bufferManager.init(device, bus);

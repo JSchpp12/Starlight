@@ -1,24 +1,25 @@
 // #include "RenderResourceSystem.hpp"
 
-// std::stack<std::function<void(star::core::device::DeviceContext &, const int &, const vk::Extent2D &)>>
+// std::stack<std::function<void(star::core::device::DeviceContext &, int, const vk::Extent2D &)>>
 //     star::RenderResourceSystem::initCallbacks =
-//         std::stack<std::function<void(core::device::DeviceContext &, const int &, const vk::Extent2D &)>>();
+//         std::stack<std::function<void(core::device::DeviceContext &, int, const vk::Extent2D &)>>();
 // std::stack<std::function<void(star::core::device::DeviceContext &)>> star::RenderResourceSystem::destroyCallbacks =
 //     std::stack<std::function<void(star::core::device::DeviceContext &)>>();
 // std::stack<
 //     std::function<std::pair<std::unique_ptr<star::StarBuffers::Buffer>, std::unique_ptr<star::StarBuffers::Buffer>>(
 //         star::core::device::DeviceContext &, star::BufferHandle, star::BufferHandle)>>
 //     star::RenderResourceSystem::loadGeometryCallbacks =
-//         std::stack<std::function<std::pair<std::unique_ptr<StarBuffers::Buffer>, std::unique_ptr<StarBuffers::Buffer>>(
+//         std::stack<std::function<std::pair<std::unique_ptr<StarBuffers::Buffer>,
+//         std::unique_ptr<StarBuffers::Buffer>>(
 //             core::device::DeviceContext &, BufferHandle, BufferHandle)>>();
-// std::stack<std::function<void(const uint32_t &, const uint32_t &, const uint32_t &)>>
+// std::stack<std::function<void(uint32_t, uint32_t, uint32_t)>>
 //     star::RenderResourceSystem::geometryDataOffsetCallbacks =
-//         std::stack<std::function<void(const uint32_t &, const uint32_t &, const uint32_t &)>>();
+//         std::stack<std::function<void(uint32_t, uint32_t, uint32_t)>>();
 // std::vector<std::unique_ptr<star::StarBuffers::Buffer>> star::RenderResourceSystem::buffers =
 //     std::vector<std::unique_ptr<star::StarBuffers::Buffer>>();
 
 // void star::RenderResourceSystem::registerCallbacks(
-//     std::function<void(star::core::device::DeviceContext &, const int &, const vk::Extent2D &)> initCallback,
+//     std::function<void(star::core::device::DeviceContext &, int, const vk::Extent2D &)> initCallback,
 //     std::function<void(star::core::device::DeviceContext &)> destroyCallback)
 // {
 //     initCallbacks.push(initCallback);
@@ -34,7 +35,7 @@
 // }
 
 // void star::RenderResourceSystem::registerSetDrawInfoCallback(
-//     std::function<void(const uint32_t &, const uint32_t &, const uint32_t &)> setGeometryDataOffsetCallback)
+//     std::function<void(uint32_t, uint32_t, uint32_t)> setGeometryDataOffsetCallback)
 // {
 //     geometryDataOffsetCallbacks.push(setGeometryDataOffsetCallback);
 // }
@@ -52,7 +53,7 @@
 //     bindBuffer(buffer.getID(), commandBuffer, buffer.targetBufferOffset);
 // }
 
-// void star::RenderResourceSystem::init(core::device::DeviceContext &device, const int &numFramesInFlight,
+// void star::RenderResourceSystem::init(core::device::DeviceContext &device, int numFramesInFlight,
 //                                       const vk::Extent2D &screensize)
 // {
 //     RenderResourceSystem::preparePrimaryGeometry(device);
@@ -79,10 +80,11 @@
 //         BufferHandle vertBufferHandle = BufferHandle{0, totalVertSize};
 //         BufferHandle indBufferHandle = BufferHandle{1};
 
-//         std::function<std::pair<std::unique_ptr<star::StarBuffers::Buffer>, std::unique_ptr<star::StarBuffers::Buffer>>(
+//         std::function<std::pair<std::unique_ptr<star::StarBuffers::Buffer>,
+//         std::unique_ptr<star::StarBuffers::Buffer>>(
 //             star::core::device::DeviceContext &, star::BufferHandle, star::BufferHandle)> &function =
 //             loadGeometryCallbacks.top();
-//         std::function<void(const uint32_t &, const uint32_t &, const uint32_t &)> &offsetFunction =
+//         std::function<void(uint32_t, uint32_t, uint32_t)> &offsetFunction =
 //             geometryDataOffsetCallbacks.top();
 //         std::pair<std::unique_ptr<StarBuffers::Buffer>, std::unique_ptr<StarBuffers::Buffer>> result =
 //             function(device, vertBufferHandle, indBufferHandle);
@@ -119,7 +121,8 @@
 //     // {
 //     // 	vk::DeviceSize currentOffset = 0;
 //     // 	for (auto& vertStage : stagingBuffersVert) {
-//     // 		device.copyBuffer(vertStage->getVulkanBuffer(), vertBuffer->getVulkanBuffer(), vertStage->getBufferSize(),
+//     // 		device.copyBuffer(vertStage->getVulkanBuffer(), vertBuffer->getVulkanBuffer(),
+//     vertStage->getBufferSize(),
 //     // currentOffset); 		currentOffset += vertStage->getBufferSize();
 //     // 	}
 //     // }
@@ -151,12 +154,12 @@
 //     // buffers.push_back(std::move(indBuffer));
 // }
 
-// void star::RenderResourceSystem::runInits(core::device::DeviceContext &device, const int &numFramesInFlight,
+// void star::RenderResourceSystem::runInits(core::device::DeviceContext &device, int numFramesInFlight,
 //                                           const vk::Extent2D &screensize)
 // {
 //     while (!initCallbacks.empty())
 //     {
-//         std::function<void(core::device::DeviceContext &, const int &, const vk::Extent2D &)> &function =
+//         std::function<void(core::device::DeviceContext &, int, const vk::Extent2D &)> &function =
 //             initCallbacks.top();
 //         function(device, numFramesInFlight, screensize);
 //         initCallbacks.pop();
@@ -173,7 +176,7 @@
 //     }
 // }
 
-// void star::RenderResourceSystem::bindBuffer(const uint32_t &bufferId, vk::CommandBuffer &commandBuffer,
+// void star::RenderResourceSystem::bindBuffer(uint32_t bufferId, vk::CommandBuffer &commandBuffer,
 //                                             const size_t &offset)
 // {
 //     assert(bufferId < buffers.size() && "Handle provided has an id which does not map to any resources");

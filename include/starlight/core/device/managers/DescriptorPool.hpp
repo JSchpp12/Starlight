@@ -51,7 +51,7 @@ class DescriptorPool : public Manager<DescriptorPoolRecord, DescriptorPoolReques
 
     virtual ~DescriptorPool() = default;
 
-    void init(const uint8_t &numFramesInFlight, device::StarDevice *device, common::EventBus &bus);
+    void init(uint8_t numFramesInFlight, device::StarDevice *device, common::EventBus &bus);
 
   private:
     Handle m_defaultPoolSlot;

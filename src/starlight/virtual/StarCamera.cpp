@@ -1,18 +1,18 @@
 #include "StarCamera.hpp"
 
-#include "core/device/DeviceContext.hpp"
 #include "core/Exceptions.hpp"
+#include "core/device/DeviceContext.hpp"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/transform.hpp>
 
-star::StarCamera::StarCamera(const uint32_t &width, const uint32_t &height) : m_resolution(glm::ivec2{width, height})
+star::StarCamera::StarCamera(uint32_t width, uint32_t height) : m_resolution(glm::ivec2{width, height})
 {
 }
-star::StarCamera::StarCamera(const uint32_t &width, const uint32_t &height, const float &horizontalFieldOfView,
-                             const float &nearClippingPlaneDistance, const float &farClippingPlaneDistance)
+star::StarCamera::StarCamera(uint32_t width, uint32_t height, float horizontalFieldOfView,
+                             float nearClippingPlaneDistance, float farClippingPlaneDistance)
     : m_resolution(glm::ivec2{width, height}), m_horizontalFieldOfView(horizontalFieldOfView),
       m_nearClippingPlaneDistance(nearClippingPlaneDistance), m_farClippingPlaneDistance(farClippingPlaneDistance)
 {
@@ -39,7 +39,7 @@ glm::mat4 star::StarCamera::getProjectionMatrix(ProjectionType projType) const
     return projection;
 }
 
-float star::StarCamera::getHorizontalFieldOfView(const bool &inRadians) const
+float star::StarCamera::getHorizontalFieldOfView(bool inRadians) const
 {
     if (inRadians)
         return glm::radians(this->m_horizontalFieldOfView);
@@ -47,11 +47,11 @@ float star::StarCamera::getHorizontalFieldOfView(const bool &inRadians) const
         return this->m_horizontalFieldOfView;
 }
 
-float star::StarCamera::getVerticalFieldOfView(const bool &inRadians) const
+float star::StarCamera::getVerticalFieldOfView(bool inRadians) const
 {
     const float verticalRadians = glm::radians(this->m_horizontalFieldOfView);
-    const float resultRadians =
-        2.0f * glm::atan(glm::tan(verticalRadians / 2.0f) / (float)(this->m_resolution.x / (float)this->m_resolution.y));
+    const float resultRadians = 2.0f * glm::atan(glm::tan(verticalRadians / 2.0f) /
+                                                 (float)(this->m_resolution.x / (float)this->m_resolution.y));
 
     if (inRadians)
         return resultRadians;

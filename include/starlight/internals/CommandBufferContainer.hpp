@@ -43,7 +43,7 @@ class CommandBufferContainer
         bool recordOnce;
         vk::PipelineStageFlags waitStage;
         Command_Buffer_Order order;
-        std::optional<std::function<void(const int &)>> beforeBufferSubmissionCallback;
+        std::optional<std::function<void(int)>> beforeBufferSubmissionCallback;
         std::optional<StarCommandBuffer::SubmissionOverride> overrideBufferSubmissionCallback;
         OneTimeCommandBufferSynchronizer oneTimeWaitSemaphoreInfo;
         /// @brief Conditions this pass must pass before it records.
@@ -128,10 +128,10 @@ class CommandBufferContainer
         CompleteRequest(
             std::function<void(StarCommandBuffer &, const common::FrameTracker &, const uint64_t &)>
                 recordBufferCallback,
-            std::unique_ptr<StarCommandBuffer> commandBuffer, const Queue_Type &type, const bool &recordOnce,
-            const vk::PipelineStageFlags &waitStage, const Command_Buffer_Order &order,
-            std::optional<std::function<void(const int &)>> beforeSubmissionCallback =
-                std::optional<std::function<void(const int &)>>(),
+            std::unique_ptr<StarCommandBuffer> commandBuffer, Queue_Type type, bool recordOnce,
+            vk::PipelineStageFlags waitStage, Command_Buffer_Order order,
+            std::optional<std::function<void(int)>> beforeSubmissionCallback =
+                std::optional<std::function<void(int)>>(),
             std::optional<StarCommandBuffer::SubmissionOverride> overrideBufferSubmissionCallback = std::nullopt);
 
         vk::Semaphore submitCommandBuffer(core::device::StarDevice &device, const common::FrameTracker &frameTracker,
@@ -139,7 +139,7 @@ class CommandBufferContainer
                                           vk::Semaphore beforeSemaphore = VK_NULL_HANDLE);
     };
 
-    CommandBufferContainer(core::device::StarDevice &device, const uint8_t &numImagesInFlight);
+    CommandBufferContainer(core::device::StarDevice &device, uint8_t numImagesInFlight);
 
     /// @brief Resolve every registered one-time wait for the coming submissions.
     /// @details Called by ManagerCommandBuffer each frame before any buffer is submitted.
@@ -147,14 +147,13 @@ class CommandBufferContainer
 
     void cleanup(core::device::StarDevice &device);
 
-    vk::Semaphore submitGroupWhenReady(core::device::StarDevice &device, const star::Command_Buffer_Order &order,
+    vk::Semaphore submitGroupWhenReady(core::device::StarDevice &device, star::Command_Buffer_Order order,
                                        const common::FrameTracker &frameTracker, const uint64_t &currentFrameIndex,
                                        absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues,
                                        vk::Semaphore waitSemaphore = VK_NULL_HANDLE);
 
-    star::Handle add(std::shared_ptr<CompleteRequest> newRequest, const bool &willBeSubmittedEachFrame,
-                     const star::Queue_Type &type, const star::Command_Buffer_Order &order,
-                     const star::Command_Buffer_Order_Index &subOrder);
+    star::Handle add(std::shared_ptr<CompleteRequest> newRequest, bool willBeSubmittedEachFrame, star::Queue_Type type,
+                     star::Command_Buffer_Order order, star::Command_Buffer_Order_Index subOrder);
 
     bool shouldSubmitThisBuffer(const Handle &bufferHandle);
 
@@ -179,7 +178,7 @@ class CommandBufferContainer
         std::unordered_map<star::Queue_Type, std::vector<vk::Fence>> fences =
             std::unordered_map<star::Queue_Type, std::vector<vk::Fence>>();
 
-        GenericBufferGroupInfo(const int &numFramesInFlight, core::device::StarDevice &device)
+        GenericBufferGroupInfo(int numFramesInFlight, core::device::StarDevice &device)
         {
             vk::SemaphoreCreateInfo semaphoreInfo = vk::SemaphoreCreateInfo();
             semaphoreInfo.sType = vk::StructureType::eSemaphoreCreateInfo;

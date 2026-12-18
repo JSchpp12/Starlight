@@ -1,7 +1,7 @@
 #include "starlight/wrappers/graphics/QueueFamilyIndices.hpp"
 
-void star::QueueFamilyIndices::registerFamily(const uint32_t &familyIndex, const vk::QueueFlags &queueSupport,
-                                               const vk::Bool32 &presentSupport, const uint32_t &familyQueueCount)
+void star::QueueFamilyIndices::registerFamily(uint32_t familyIndex, vk::QueueFlags queueSupport,
+                                              vk::Bool32 presentSupport, uint32_t familyQueueCount)
 {
     this->m_familyIndexQueueCount[familyIndex] = familyQueueCount;
     this->m_familyIndexQueueSupport[familyIndex] = queueSupport;
@@ -35,7 +35,8 @@ bool star::QueueFamilyIndices::isOptimalSupport(const bool needsPresentationSupp
 
         std::vector<uint32_t> found;
         std::set_intersection(this->m_graphicsFamilies.begin(), this->m_graphicsFamilies.end(),
-                              this->m_presentFamilies.begin(), this->m_presentFamilies.end(), std::back_inserter(found));
+                              this->m_presentFamilies.begin(), this->m_presentFamilies.end(),
+                              std::back_inserter(found));
         if (found.size() > 0)
             base.push_back(found[0]);
         else
@@ -89,7 +90,8 @@ bool star::QueueFamilyIndices::isFullySupported(const bool needsPresentationSupp
                this->m_computeFamilies.size() > 0 && this->m_presentFamilies.size() > 0;
     }
 
-    return this->m_graphicsFamilies.size() > 0 && this->m_transferFamilies.size() > 0 && this->m_computeFamilies.size() > 0;
+    return this->m_graphicsFamilies.size() > 0 && this->m_transferFamilies.size() > 0 &&
+           this->m_computeFamilies.size() > 0;
 }
 
 bool star::QueueFamilyIndices::isSuitable(const bool needsPresentationSupport) const
@@ -106,8 +108,7 @@ std::vector<star::StarQueueFamily> star::QueueFamilyIndices::getQueueFamilies()
     std::vector<StarQueueFamily> queueFamilies = std::vector<StarQueueFamily>();
     for (auto uniqueIndex : getUniques())
     {
-        queueFamilies.emplace_back(uniqueIndex, getNumQueuesForIndex(uniqueIndex),
-                                   getSupportForIndex(uniqueIndex),
+        queueFamilies.emplace_back(uniqueIndex, getNumQueuesForIndex(uniqueIndex), getSupportForIndex(uniqueIndex),
                                    getSupportsPresentForIndex(uniqueIndex));
     }
 

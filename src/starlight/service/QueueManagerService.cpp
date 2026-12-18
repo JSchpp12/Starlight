@@ -96,7 +96,7 @@ void QueueManagerService::cleanupListeners(common::EventBus &eventBus)
     m_getQueueListener.cleanup(eventBus);
 }
 
-Handle QueueManagerService::getAvailableQueueWithCaps(const vk::QueueFlags &caps,
+Handle QueueManagerService::getAvailableQueueWithCaps(vk::QueueFlags caps,
                                                       const std::unordered_set<uint8_t> *familyIndexToAvoid)
 {
     Handle selectedHandle;
@@ -123,7 +123,7 @@ Handle QueueManagerService::getAvailableQueueWithCaps(const vk::QueueFlags &caps
     return selectedHandle;
 }
 
-Handle QueueManagerService::getAvailableQueueOfTypeAvoidIndex(const star::Queue_Type &type,
+Handle QueueManagerService::getAvailableQueueOfTypeAvoidIndex(star::Queue_Type type,
                                                               const std::unordered_set<uint8_t> *familyIndexToAvoid)
 {
     // convert queue_type to vk::QueueFlags
@@ -152,7 +152,7 @@ Handle QueueManagerService::getAvailableQueueOfTypeAvoidIndex(const star::Queue_
     return getAvailableQueueWithCaps(flags, familyIndexToAvoid);
 }
 
-static vk::QueueFlags ConvertFlags(const star::Queue_Type &qt)
+static vk::QueueFlags ConvertFlags(star::Queue_Type qt)
 {
     vk::QueueFlags flags;
 
@@ -174,7 +174,7 @@ static vk::QueueFlags ConvertFlags(const star::Queue_Type &qt)
     return flags;
 }
 
-Handle QueueManagerService::getAvailableQueueOfTypeFromIndex(const star::Queue_Type &type,
+Handle QueueManagerService::getAvailableQueueOfTypeFromIndex(star::Queue_Type type,
                                                              const std::unordered_set<uint8_t> &selectFromFamilyIndex)
 {
     const auto flags = ConvertFlags(type);
@@ -195,7 +195,7 @@ Handle QueueManagerService::getAvailableQueueOfTypeFromIndex(const star::Queue_T
     return selected;
 }
 
-Handle QueueManagerService::getDefaultEngineQueue(const star::Queue_Type &caps)
+Handle QueueManagerService::getDefaultEngineQueue(star::Queue_Type caps)
 {
     if (m_engineReservedQueues.contains(caps))
         return m_engineReservedQueues[caps];
@@ -203,8 +203,7 @@ Handle QueueManagerService::getDefaultEngineQueue(const star::Queue_Type &caps)
     return Handle();
 }
 
-Handle QueueManagerService::searchForQueue(const star::Queue_Type &type,
-                                           const std::unordered_set<uint8_t> *familyIndexData,
+Handle QueueManagerService::searchForQueue(star::Queue_Type type, const std::unordered_set<uint8_t> *familyIndexData,
                                            bool requestDefaultEngineQueue, bool avoidFamilyIndex,
                                            bool selectFromFamilyIndex)
 {

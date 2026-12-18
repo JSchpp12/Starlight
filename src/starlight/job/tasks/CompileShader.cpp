@@ -62,7 +62,7 @@ void Execute(void *p)
     data->shaderPromise.set_value(std::move(result));
 }
 
-CompileShaderTask Create(std::filesystem::path fileName, const star::Shader_Stage &stage, const Handle &shaderHandle,
+CompileShaderTask Create(std::filesystem::path fileName, star::Shader_Stage stage, const Handle &shaderHandle,
                          vk::Device device, star::core::ShaderMacroDefinitions macroDefinitions,
                          star::io::PathResolver pathResolver, std::promise<CompileResult> shaderPromise,
                          bool compileDebug)

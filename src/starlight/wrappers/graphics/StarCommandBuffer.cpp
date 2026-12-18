@@ -254,7 +254,7 @@ void star::StarCommandBuffer::submit(int bufferIndex, vk::Queue &targetQueue, st
     }
 }
 
-bool star::StarCommandBuffer::isFenceReady(const int &bufferIndex)
+bool star::StarCommandBuffer::isFenceReady(int bufferIndex)
 {
     assert(this->m_readyFence.size() > 0 && "No fences created");
 
@@ -322,7 +322,7 @@ void star::StarCommandBuffer::createFences()
 
 std::vector<vk::CommandBuffer> star::StarCommandBuffer::CreateCommandBuffers(vk::Device &vulkanDevice,
                                                                              vk::CommandPool &commandPool,
-                                                                             const uint32_t &numToCreate)
+                                                                             uint32_t numToCreate)
 {
     // allocate this from the pool
     vk::CommandBufferAllocateInfo allocateInfo = vk::CommandBufferAllocateInfo()

@@ -52,14 +52,14 @@ class QueueManagerService
 
     void cleanupListeners(common::EventBus &eventBus);
 
-    Handle getAvailableQueueWithCaps(const vk::QueueFlags &caps, const std::unordered_set<uint8_t> *familyIndexToAvoid);
-    Handle getAvailableQueueOfTypeAvoidIndex(const star::Queue_Type &type,
+    Handle getAvailableQueueWithCaps(vk::QueueFlags caps, const std::unordered_set<uint8_t> *familyIndexToAvoid);
+    Handle getAvailableQueueOfTypeAvoidIndex(star::Queue_Type type,
                                              const std::unordered_set<uint8_t> *familyIndexToAvoid);
-    Handle getAvailableQueueOfTypeFromIndex(const star::Queue_Type &type,
+    Handle getAvailableQueueOfTypeFromIndex(star::Queue_Type type,
                                             const std::unordered_set<uint8_t> &selectFromFamilyIndex);
-    Handle getDefaultEngineQueue(const star::Queue_Type &caps);
+    Handle getDefaultEngineQueue(star::Queue_Type caps);
 
-    Handle searchForQueue(const star::Queue_Type &caps, const std::unordered_set<uint8_t> *familyIndexInfo,
+    Handle searchForQueue(star::Queue_Type caps, const std::unordered_set<uint8_t> *familyIndexInfo,
                           bool requestDefaultEngineQueue, bool avoidFamilyIndex, bool selectFromFamilyInfo);
 };
 } // namespace star::service

@@ -9,7 +9,7 @@ namespace star::TransferRequest
 class IndicesInfo : public Buffer
 {
   public:
-    IndicesInfo(const uint32_t &graphicsQueueFamilyIndex, std::vector<uint32_t> indices)
+    IndicesInfo(uint32_t graphicsQueueFamilyIndex, std::vector<uint32_t> indices)
         : m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex), m_indices(indices)
     {
     }

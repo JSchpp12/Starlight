@@ -20,7 +20,7 @@ namespace star::TransferRequest
 template <typename T = Vertex> class VertInfo : public Buffer
 {
   public:
-    VertInfo(const uint32_t &graphicsQueueIndex, std::vector<T> vertices)
+    VertInfo(uint32_t graphicsQueueIndex, std::vector<T> vertices)
         : graphicsQueueIndex(graphicsQueueIndex), vertices(std::move(vertices))
     {
     }

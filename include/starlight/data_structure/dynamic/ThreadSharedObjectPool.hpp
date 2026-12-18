@@ -86,7 +86,7 @@ template <typename TObject, MakerLike<TObject> TMaker, size_t TCapacity> class T
     TMaker m_maker;
     boost::lockfree::queue<Handle, boost::lockfree::capacity<TCapacity>> m_available;
 
-    void ensureCreated(const uint32_t &idx)
+    void ensureCreated(uint32_t idx)
     {
         if (!m_created[idx])
         {

@@ -43,7 +43,7 @@ void star::StarScene::cleanupRender(core::device::DeviceContext &context)
     }
 }
 
-void star::StarScene::frameUpdate(core::device::DeviceContext &context, const uint8_t &frameInFlightIndex)
+void star::StarScene::frameUpdate(core::device::DeviceContext &context, uint8_t frameInFlightIndex)
 {
     m_camera->frameUpdate(context, frameInFlightIndex);
 

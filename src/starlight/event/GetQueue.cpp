@@ -24,7 +24,7 @@ GetQueue::Builder &GetQueue::Builder::setQueueData(Handle &queueData)
     return *this;
 }
 
-GetQueue::Builder &GetQueue::Builder::setQueueType(const star::Queue_Type &type)
+GetQueue::Builder &GetQueue::Builder::setQueueType(star::Queue_Type type)
 {
     m_type = type;
     return *this;

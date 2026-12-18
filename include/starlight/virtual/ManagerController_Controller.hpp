@@ -42,7 +42,7 @@ template <typename TTransferType, typename TDataType> class Controller
         }
     }
 
-    Handle getHandle(const uint8_t &index) const
+    Handle getHandle(uint8_t index) const
     {
         assert(index <= m_resourceHandles.size() && "Ensure index is within range of requested resource size");
 

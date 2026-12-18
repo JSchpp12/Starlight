@@ -7,8 +7,8 @@
 #include <stdexcept>
 
 void star::StarTextures::Texture::TransitionImageLayout(Texture &image, vk::CommandBuffer &commandBuffer,
-                                                        const vk::Format &format, const vk::ImageLayout &oldLayout,
-                                                        const vk::ImageLayout &newLayout)
+                                                        vk::Format format, vk::ImageLayout oldLayout,
+                                                        vk::ImageLayout newLayout)
 {
     // create a barrier to prevent pipeline from moving forward until image transition is complete
     vk::ImageMemoryBarrier barrier{};
@@ -110,7 +110,7 @@ vk::Filter star::StarTextures::Texture::SelectTextureFiltering(const vk::Physica
     return filterType;
 }
 
-star::StarTextures::Texture::Texture(std::shared_ptr<Resources> memoryResources, const vk::Format &baseFormat,
+star::StarTextures::Texture::Texture(std::shared_ptr<Resources> memoryResources, vk::Format baseFormat,
                                      uint32_t mipmapLevels, const vk::Extent3D &baseExtent)
     : m_memoryResources(std::move(memoryResources)), m_baseFormat(baseFormat), m_mipmapLevels(mipmapLevels),
       m_baseExtent(baseExtent)

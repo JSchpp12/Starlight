@@ -24,7 +24,7 @@ class LightList : public Buffer
         uint32_t luminance{1};
     };
 
-    LightList(const std::vector<Light> &lights, const uint32_t &graphicsQueueFamilyIndex)
+    LightList(const std::vector<Light> &lights, uint32_t graphicsQueueFamilyIndex)
         : m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex)
     {
         for (size_t i = 0; i < lights.size(); ++i)

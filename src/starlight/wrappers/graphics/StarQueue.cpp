@@ -8,7 +8,7 @@ StarQueue::StarQueue(uint32_t parentQueueFamilyIndex, vk::Queue queue, vk::Queue
 {
 }
 
-bool StarQueue::isCompatibleWith(const vk::QueueFlags &requestedCaps) const
+bool StarQueue::isCompatibleWith(vk::QueueFlags requestedCaps) const
 {
     return ((m_caps & requestedCaps) == requestedCaps);
 }

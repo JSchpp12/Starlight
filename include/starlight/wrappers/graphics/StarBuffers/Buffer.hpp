@@ -33,9 +33,9 @@ class Buffer
     };
 
     Buffer() = default;
-    Buffer(std::shared_ptr<Resources> resources, const uint32_t &instanceCount, const vk::DeviceSize &instanceSize,
+    Buffer(std::shared_ptr<Resources> resources, uint32_t instanceCount, const vk::DeviceSize &instanceSize,
            const vk::DeviceSize &alignmentSize, const vk::DeviceSize &offset, const vk::DeviceSize &size,
-           const vk::BufferUsageFlags &usageFlags);
+           vk::BufferUsageFlags usageFlags);
 
     void map(void **mapped) const;
 

@@ -14,8 +14,7 @@ namespace star
 class StarQueueFamily
 {
   public:
-    StarQueueFamily(const uint32_t &queueFamilyIndex, const uint32_t &queueCount, const vk::QueueFlags &support,
-                    const bool &presentationSupport);
+    StarQueueFamily(uint32_t queueFamilyIndex, uint32_t queueCount, vk::QueueFlags support, bool presentationSupport);
 
     void init(vk::Device &vulkanDeviceToUse);
 
@@ -24,11 +23,11 @@ class StarQueueFamily
         return this->m_queues;
     }
 
-    std::shared_ptr<StarCommandPool> createCommandPool(const bool &setAutoReset);
+    std::shared_ptr<StarCommandPool> createCommandPool(bool setAutoReset);
 
-    bool doesSupport(const vk::QueueFlags &querySupport, const bool &queryPresentationSupport) const;
+    bool doesSupport(vk::QueueFlags querySupport, bool queryPresentationSupport) const;
 
-    bool doesSupport(const vk::QueueFlags &querySupport) const;
+    bool doesSupport(vk::QueueFlags querySupport) const;
 
     uint32_t getQueueCount() const
     {
@@ -58,6 +57,6 @@ class StarQueueFamily
 
     std::vector<StarQueue> m_queues;
 
-    std::vector<StarQueue> createQueues(vk::Device *device, const uint32_t &familyIndex, const size_t &numToCreate);
+    std::vector<StarQueue> createQueues(vk::Device *device, uint32_t familyIndex, const size_t &numToCreate);
 };
 } // namespace star

@@ -13,10 +13,10 @@ class QueueOwnershipTracker
     QueueOwnershipTracker() = default;
     explicit QueueOwnershipTracker(std::vector<StarQueueFamily> regQueueFamilies);
 
-    std::optional<StarQueue> giveMeQueueWithProperties(const vk::QueueFlags &capabilities,
-                                                       const bool &presentationSupport, const uint32_t &familyIndex);
+    std::optional<StarQueue> giveMeQueueWithProperties(vk::QueueFlags capabilities, bool presentationSupport,
+                                                       uint32_t familyIndex);
     std::vector<uint32_t> getAllQueueFamilyIndices() const;
-    std::vector<uint32_t> getQueueFamiliesWhichSupport(const vk::QueueFlags &capabilities,
+    std::vector<uint32_t> getQueueFamiliesWhichSupport(vk::QueueFlags capabilities,
                                                        const bool presentationSupport = false);
 
   private:

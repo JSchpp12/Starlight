@@ -11,7 +11,7 @@
 namespace star::StarBuffers::BufferFactory
 {
 
-static void LogBufferCreateFailure(const vk::Result &result)
+static void LogBufferCreateFailure(vk::Result result)
 {
     std::ostringstream oss;
     oss << "Failed to create buffer with Vulkan error: ";

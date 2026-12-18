@@ -158,7 +158,7 @@ static star::core::graphics::SemaphoreSyncPoint GetTransferRequestSyncToPrevious
     return star::core::graphics::SemaphoreSyncPoint{.signalValue = currentSignalValue, .semaphore = semaphore};
 }
 
-void RendererBase::updateRenderingGroups(core::device::DeviceContext &context, const uint8_t &frameInFlightIndex)
+void RendererBase::updateRenderingGroups(core::device::DeviceContext &context, uint8_t frameInFlightIndex)
 {
     const auto &transferSyncInfoToUse = GetTransferRequestSyncToPreviousDraw(m_commandBuffer, context.getCmdBus());
 

@@ -71,12 +71,11 @@ vk::DescriptorBufferInfo StarBuffers::Buffer::descriptorInfoForIndex(const size_
     return descriptorInfo(m_alignmentSize, index * m_alignmentSize);
 }
 
-StarBuffers::Buffer::Buffer(std::shared_ptr<Resources> resources, const uint32_t &instanceCount,
+StarBuffers::Buffer::Buffer(std::shared_ptr<Resources> resources, uint32_t instanceCount,
                             const vk::DeviceSize &instanceSize, const vk::DeviceSize &alignmentSize,
-                            const vk::DeviceSize &offset, const vk::DeviceSize &size,
-                            const vk::BufferUsageFlags &usageFlags)
-    : m_resources(std::move(resources)), m_size(size), m_instanceSize(instanceSize),
-      m_instanceCount(instanceCount), m_alignmentSize(alignmentSize), m_usageFlags(usageFlags)
+                            const vk::DeviceSize &offset, const vk::DeviceSize &size, vk::BufferUsageFlags usageFlags)
+    : m_resources(std::move(resources)), m_size(size), m_instanceSize(instanceSize), m_instanceCount(instanceCount),
+      m_alignmentSize(alignmentSize), m_usageFlags(usageFlags)
 {
     (void)offset;
 }

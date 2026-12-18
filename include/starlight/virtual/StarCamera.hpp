@@ -26,12 +26,12 @@ class StarCamera : public StarEntity
     };
 
     StarCamera() = default;
-    StarCamera(const uint32_t &width, const uint32_t &height);
-    StarCamera(const uint32_t &width, const uint32_t &height, const float &horizontalFieldOfView,
-               const float &nearClippingPlaneDistance, const float &farClippingPlaneDistance);
+    StarCamera(uint32_t width, uint32_t height);
+    StarCamera(uint32_t width, uint32_t height, float horizontalFieldOfView, float nearClippingPlaneDistance,
+               float farClippingPlaneDistance);
     virtual ~StarCamera() = default;
 
-    virtual void frameUpdate(core::device::DeviceContext &context, const uint8_t &frameInFlightIndex) {};
+    virtual void frameUpdate(core::device::DeviceContext &context, uint8_t frameInFlightIndex) {};
     glm::mat4 getViewMatrix() const;
     glm::mat4 getProjectionMatrix(ProjectionType projType = ProjectionType::perspective) const;
 
@@ -43,8 +43,8 @@ class StarCamera : public StarEntity
     {
         return this->m_resolution;
     }
-    float getHorizontalFieldOfView(const bool &inRadians = false) const;
-    float getVerticalFieldOfView(const bool &inRadians = false) const;
+    float getHorizontalFieldOfView(bool inRadians = false) const;
+    float getVerticalFieldOfView(bool inRadians = false) const;
     float getNearClippingDistance() const
     {
         return this->m_nearClippingPlaneDistance;

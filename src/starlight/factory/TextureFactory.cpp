@@ -43,8 +43,7 @@ static TextureFactoryError MakeError(vk::Result result) noexcept
     return TextureFactoryError{ClassifyResult(result), result};
 }
 
-static void LogTextureAllocation(const std::string &name, const vk::Format &format,
-                                 const vk::ImageCreateInfo &createInfo)
+static void LogTextureAllocation(const std::string &name, vk::Format format, const vk::ImageCreateInfo &createInfo)
 {
     core::logging::debug("Allocated texture \"", name, "\": ", createInfo.extent.width, "x", createInfo.extent.height,
                          "x", createInfo.extent.depth, ", format=", vk::to_string(format),
@@ -52,7 +51,7 @@ static void LogTextureAllocation(const std::string &name, const vk::Format &form
                          ", arrayLayers=", createInfo.arrayLayers);
 }
 
-static void LogExternalTextureWrap(const std::string &name, const vk::Format &format, const vk::Extent3D &extent,
+static void LogExternalTextureWrap(const std::string &name, vk::Format format, const vk::Extent3D &extent,
                                    uint32_t mipLevels)
 {
     core::logging::debug("Wrapped external texture \"", name, "\": ", extent.width, "x", extent.height, "x",
@@ -76,7 +75,7 @@ static void VerifyImageCreateInfo(const vk::ImageCreateInfo &createInfo) noexcep
 }
 
 static std::expected<VmaAllocation, TextureFactoryError> CreateAllocation(
-    core::device::StarDevice &device, const vk::Format &baseFormat, VmaAllocator &allocator,
+    core::device::StarDevice &device, vk::Format baseFormat, VmaAllocator &allocator,
     const VmaAllocationCreateInfo &allocationCreateInfo, const vk::ImageCreateInfo &imageCreateInfo,
     vk::Image &textureImage, const std::string &allocationName) noexcept
 {
@@ -114,7 +113,7 @@ static std::expected<VmaAllocation, TextureFactoryError> CreateAllocation(
 
 static std::optional<TextureFactoryError> VerifyNewAllocation(core::device::StarDevice &device,
                                                               const Texture::Creators &creators,
-                                                              const vk::Format &baseFormat) noexcept
+                                                              vk::Format baseFormat) noexcept
 {
     // Build the effective create info with the baseFormat that CreateAllocation will actually use
     const vk::ImageCreateInfo effectiveInfo = vk::ImageCreateInfo(creators.createInfo).setFormat(baseFormat);
@@ -127,12 +126,12 @@ static std::optional<TextureFactoryError> VerifyNewAllocation(core::device::Star
     return std::nullopt;
 }
 
-inline static uint32_t CeilDiv(const uint32_t &width, const uint32_t &height)
+inline static uint32_t CeilDiv(uint32_t width, uint32_t height)
 {
     return (width + height - 1) / height;
 }
 
-inline static vk::Extent3D GetLevelExtent(const vk::Extent3D &baseExtent, const uint32_t &level)
+inline static vk::Extent3D GetLevelExtent(const vk::Extent3D &baseExtent, uint32_t level)
 {
     return vk::Extent3D()
         .setWidth(std::max(1u, baseExtent.width >> level))
@@ -212,7 +211,7 @@ std::expected<TextureView, TextureFactoryError> CreateViews(core::device::StarDe
 
 std::expected<std::shared_ptr<Resources>, TextureFactoryError> CreateImage(core::device::StarDevice &device,
                                                                            const Texture::Creators &creators,
-                                                                           const vk::Format &baseFormat) noexcept
+                                                                           vk::Format baseFormat) noexcept
 {
     if (std::optional<TextureFactoryError> error = VerifyNewAllocation(device, creators, baseFormat))
     {
@@ -224,7 +223,7 @@ std::expected<std::shared_ptr<Resources>, TextureFactoryError> CreateImage(core:
 }
 
 std::expected<std::shared_ptr<Resources>, TextureFactoryError> CreateResource(
-    core::device::StarDevice &device, const vk::Format &baseFormat, VmaAllocator &allocator,
+    core::device::StarDevice &device, vk::Format baseFormat, VmaAllocator &allocator,
     const VmaAllocationCreateInfo &allocationCreateInfo, const vk::ImageCreateInfo &imageCreateInfo,
     const std::string &allocationName) noexcept
 {
@@ -260,7 +259,7 @@ std::expected<std::shared_ptr<Resources>, TextureFactoryError> CreateResource(
     }
 }
 
-Texture FinishNewAllocation(const Texture::Creators &creators, const vk::Format &baseFormat, uint32_t mipmapLevels,
+Texture FinishNewAllocation(const Texture::Creators &creators, vk::Format baseFormat, uint32_t mipmapLevels,
                             std::shared_ptr<Resources> resources) noexcept
 {
     return Texture(std::move(resources), baseFormat, mipmapLevels, creators.createInfo.extent);
@@ -268,7 +267,7 @@ Texture FinishNewAllocation(const Texture::Creators &creators, const vk::Format 
 
 std::expected<Texture, TextureFactoryError> CreateAllocatedTexture(core::device::StarDevice &device,
                                                                    const Texture::Creators &creators,
-                                                                   const vk::Format &baseFormat,
+                                                                   vk::Format baseFormat,
                                                                    std::span<const vk::ImageViewCreateInfo> viewInfos,
                                                                    uint32_t mipmapLevels) noexcept
 {
@@ -295,7 +294,7 @@ std::expected<Texture, TextureFactoryError> CreateAllocatedTexture(core::device:
 
 std::expected<Texture, TextureFactoryError> CreateAllocatedTexture(core::device::StarDevice &device,
                                                                    const Texture::Creators &creators,
-                                                                   const vk::Format &baseFormat,
+                                                                   vk::Format baseFormat,
                                                                    std::span<const vk::ImageViewCreateInfo> viewInfos,
                                                                    uint32_t mipmapLevels,
                                                                    const vk::SamplerCreateInfo &samplerInfo) noexcept
@@ -333,7 +332,7 @@ std::expected<Texture, TextureFactoryError> CreateAllocatedTexture(core::device:
 }
 
 std::expected<Texture, TextureFactoryError> CreateTexture(core::device::StarDevice &device,
-                                                          const vk::Image &vulkanImage, const vk::Format &baseFormat,
+                                                          const vk::Image &vulkanImage, vk::Format baseFormat,
                                                           std::span<const vk::ImageViewCreateInfo> viewInfos,
                                                           uint32_t mipmapLevels, const std::string &debugName,
                                                           const vk::Extent3D &resolution) noexcept
@@ -379,7 +378,7 @@ std::expected<Texture, TextureFactoryError> CreateTexture(core::device::StarDevi
 }
 
 std::expected<Texture, TextureFactoryError> CreateTexture(
-    core::device::StarDevice &device, const vk::Image &vulkanImage, const vk::Format &baseFormat,
+    core::device::StarDevice &device, const vk::Image &vulkanImage, vk::Format baseFormat,
     std::span<const vk::ImageViewCreateInfo> viewInfos, uint32_t mipmapLevels, const vk::SamplerCreateInfo &samplerInfo,
     const std::string &debugName, const vk::Extent3D &resolution) noexcept
 {
@@ -474,8 +473,8 @@ std::expected<vk::Sampler, TextureFactoryError> CreateImageSampler(core::device:
     return sampler;
 }
 
-vk::DeviceSize CalculateSize(const vk::Format &baseFormat, const vk::Extent3D &baseExtent, const uint32_t &arrayLayers,
-                             const vk::ImageType &imageType, const uint32_t &mipmapLevels)
+vk::DeviceSize CalculateSize(vk::Format baseFormat, const vk::Extent3D &baseExtent, uint32_t arrayLayers,
+                             vk::ImageType imageType, uint32_t mipmapLevels)
 {
     const FormatInfo info{FormatInfo::Create(baseFormat)};
     vk::DeviceSize totalSize{0};

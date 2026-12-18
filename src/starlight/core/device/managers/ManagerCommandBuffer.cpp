@@ -15,7 +15,7 @@ std::stack<star::Handle> star::core::device::manager::ManagerCommandBuffer::m_dy
     std::stack<star::Handle>();
 
 star::core::device::manager::ManagerCommandBuffer::ManagerCommandBuffer(
-    StarDevice &device, core::device::manager::Queue &queueManager, const uint8_t &numFramesInFlight,
+    StarDevice &device, core::device::manager::Queue &queueManager, uint8_t numFramesInFlight,
     const absl::flat_hash_map<star::Queue_Type, Handle> &queuesToUse, Semaphore *semaphoreManager)
     : m_numFramesInFlight(numFramesInFlight), m_buffers(device, numFramesInFlight), m_semaphoreManager(semaphoreManager)
 {
@@ -93,14 +93,14 @@ star::Handle star::core::device::manager::ManagerCommandBuffer::submit(StarDevic
 
     star::Handle newHandle =
         this->m_buffers.add(std::make_shared<CommandBufferContainer::CompleteRequest>(
-                              request.recordBufferCallback,
-                              std::make_unique<StarCommandBuffer>(
-                                  device.getVulkanDevice(), this->m_numFramesInFlight, targetPool, request.type,
-                                  !request.overrideBufferSubmissionCallback.has_value(), true),
-                              request.type, request.recordOnce, request.waitStage, request.order,
-                              request.beforeBufferSubmissionCallback, request.overrideBufferSubmissionCallback),
-                          request.willBeSubmittedEachFrame, request.type, request.order,
-                          static_cast<Command_Buffer_Order_Index>(request.orderIndex));
+                                request.recordBufferCallback,
+                                std::make_unique<StarCommandBuffer>(
+                                    device.getVulkanDevice(), this->m_numFramesInFlight, targetPool, request.type,
+                                    !request.overrideBufferSubmissionCallback.has_value(), true),
+                                request.type, request.recordOnce, request.waitStage, request.order,
+                                request.beforeBufferSubmissionCallback, request.overrideBufferSubmissionCallback),
+                            request.willBeSubmittedEachFrame, request.type, request.order,
+                            static_cast<Command_Buffer_Order_Index>(request.orderIndex));
 
     if (request.type == Queue_Type::Tgraphics && request.order == Command_Buffer_Order::main_render_pass)
         this->m_mainGraphicsBufferHandle = std::make_unique<Handle>(newHandle);
@@ -155,7 +155,8 @@ vk::Semaphore star::core::device::manager::ManagerCommandBuffer::submitCommandBu
         device, Command_Buffer_Order::before_render_pass, frameTracker, currentFrameIndex, m_preparedQueues);
 
     // need to submit each group of m_buffers depending on the queue family they are in
-    CommandBufferContainer::CompleteRequest &mainGraphicsBuffer = this->m_buffers.get(*this->m_mainGraphicsBufferHandle);
+    CommandBufferContainer::CompleteRequest &mainGraphicsBuffer =
+        this->m_buffers.get(*this->m_mainGraphicsBufferHandle);
 
     const auto waitResults = mainGraphicsBuffer.runCPURecordingWaits();
     const bool recordingReady = waitResults.isReady();
@@ -195,9 +196,9 @@ vk::Semaphore star::core::device::manager::ManagerCommandBuffer::submitCommandBu
         }
     }
 
-    const vk::Semaphore finalSubmissionSemaphores = this->m_buffers.submitGroupWhenReady(
-        device, Command_Buffer_Order::end_of_frame, frameTracker, currentFrameIndex, m_preparedQueues,
-        mainGraphicsSemaphore);
+    const vk::Semaphore finalSubmissionSemaphores =
+        this->m_buffers.submitGroupWhenReady(device, Command_Buffer_Order::end_of_frame, frameTracker,
+                                             currentFrameIndex, m_preparedQueues, mainGraphicsSemaphore);
 
     if (finalSubmissionSemaphores != VK_NULL_HANDLE)
     {
@@ -220,12 +221,12 @@ void star::core::device::manager::ManagerCommandBuffer::handleDynamicBufferReque
 
 namespace star::core::device::manager
 {
-const ManagerCommandBuffer::InUseQueueInfo *ManagerCommandBuffer::getInUseInfoForType(const star::Queue_Type &type)
+const ManagerCommandBuffer::InUseQueueInfo *ManagerCommandBuffer::getInUseInfoForType(star::Queue_Type type)
 {
     return selectQueueForType(type);
 }
 
-ManagerCommandBuffer::InUseQueueInfo *ManagerCommandBuffer::selectQueueForType(const star::Queue_Type &type)
+ManagerCommandBuffer::InUseQueueInfo *ManagerCommandBuffer::selectQueueForType(star::Queue_Type type)
 {
     Handle *target = &m_typeToQueueInfo.at(type);
     if (target != nullptr)

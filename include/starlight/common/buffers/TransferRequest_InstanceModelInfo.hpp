@@ -10,7 +10,7 @@ namespace star::TransferRequest
 class InstanceModelInfo : public star::TransferRequest::Buffer
 {
   public:
-    InstanceModelInfo(const std::vector<star::StarEntity> &objectInstances, const uint32_t &graphicsQueueFamilyIndex,
+    InstanceModelInfo(const std::vector<star::StarEntity> &objectInstances, uint32_t graphicsQueueFamilyIndex,
                       const vk::DeviceSize &minUniformBufferOffsetAlignment)
         : m_displayMatrixInfo(std::vector<glm::mat4>(objectInstances.size())),
           m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex),

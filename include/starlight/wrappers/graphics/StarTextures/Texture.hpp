@@ -18,8 +18,8 @@ namespace star::StarTextures
 class Texture
 {
   public:
-    static void TransitionImageLayout(Texture &image, vk::CommandBuffer &commandBuffer, const vk::Format &format,
-                                      const vk::ImageLayout &oldLayout, const vk::ImageLayout &newLayout);
+    static void TransitionImageLayout(Texture &image, vk::CommandBuffer &commandBuffer, vk::Format format,
+                                      vk::ImageLayout oldLayout, vk::ImageLayout newLayout);
 
     static float SelectAnisotropyLevel(const vk::PhysicalDeviceProperties &deviceProperties);
 
@@ -40,7 +40,7 @@ class Texture
     };
 
     Texture() = default;
-    Texture(std::shared_ptr<Resources> memoryResources, const vk::Format &baseFormat, uint32_t mipmapLevels,
+    Texture(std::shared_ptr<Resources> memoryResources, vk::Format baseFormat, uint32_t mipmapLevels,
             const vk::Extent3D &baseExtent);
     virtual ~Texture() = default;
 

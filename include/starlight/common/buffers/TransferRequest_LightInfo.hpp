@@ -11,7 +11,7 @@ namespace star::TransferRequest
 class LightInfo : public Buffer
 {
   public:
-    LightInfo(const uint32_t &numLights, const uint32_t &graphicsQueueFamilyIndex)
+    LightInfo(uint32_t numLights, uint32_t graphicsQueueFamilyIndex)
         : m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex), m_numLights(numLights)
     {
     }

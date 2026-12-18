@@ -39,9 +39,8 @@ class StarCommandBuffer
     /// @details `beforeSemaphore` is the optional completion semaphore of the previously submitted pass
     /// (VK_NULL_HANDLE when there is none). `additionalWaits` is a non-owning view of the command-buffer manager's
     /// per-submission scratch list; implementations must consume it synchronously and must not store it.
-    using SubmissionOverride =
-        std::function<vk::Semaphore(StarCommandBuffer &, const common::FrameTracker &, vk::Semaphore,
-                                    std::span<const Data>, StarQueue &)>;
+    using SubmissionOverride = std::function<vk::Semaphore(StarCommandBuffer &, const common::FrameTracker &,
+                                                           vk::Semaphore, std::span<const Data>, StarQueue &)>;
 
     StarCommandBuffer() = default;
     StarCommandBuffer(const StarCommandBuffer &) = delete;
@@ -96,7 +95,7 @@ class StarCommandBuffer
                 vk::Fence *additionalFences = nullptr,
                 std::vector<vk::Semaphore> *additionalSignalSemaphores = nullptr);
 
-    bool isFenceReady(const int &bufferIndex);
+    bool isFenceReady(int bufferIndex);
 
     /// <summary>
     /// Returns the semaphores that will be signaled once this buffer is done executing.
@@ -159,6 +158,6 @@ class StarCommandBuffer
     void createFences();
 
     static std::vector<vk::CommandBuffer> CreateCommandBuffers(vk::Device &vulkanDevice, vk::CommandPool &commandPool,
-                                                               const uint32_t &numToCreate);
+                                                               uint32_t numToCreate);
 };
 } // namespace star

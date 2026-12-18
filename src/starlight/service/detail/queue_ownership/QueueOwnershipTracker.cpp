@@ -11,9 +11,9 @@ QueueOwnershipTracker::QueueOwnershipTracker(std::vector<StarQueueFamily> reqQue
         this->m_isQueueAvailable.at(i) = std::vector<bool>(m_regQueueFamilies.at(i).getQueueCount(), true);
     }
 }
-std::optional<StarQueue> QueueOwnershipTracker::giveMeQueueWithProperties(const vk::QueueFlags &capabilities,
-                                                                          const bool &presentationSupport,
-                                                                          const uint32_t &familyIndex)
+std::optional<StarQueue> QueueOwnershipTracker::giveMeQueueWithProperties(vk::QueueFlags capabilities,
+                                                                          bool presentationSupport,
+                                                                          uint32_t familyIndex)
 {
     for (size_t i = 0; i < m_regQueueFamilies.size(); i++)
     {
@@ -34,7 +34,7 @@ std::optional<StarQueue> QueueOwnershipTracker::giveMeQueueWithProperties(const 
     return std::nullopt;
 }
 
-std::vector<uint32_t> QueueOwnershipTracker::getQueueFamiliesWhichSupport(const vk::QueueFlags &capabilities,
+std::vector<uint32_t> QueueOwnershipTracker::getQueueFamiliesWhichSupport(vk::QueueFlags capabilities,
                                                                           const bool presentationSupport)
 {
     std::vector<uint32_t> indices = std::vector<uint32_t>();

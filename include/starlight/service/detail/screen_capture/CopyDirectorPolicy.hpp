@@ -37,7 +37,7 @@ class DefaultCopyPolicy
         std::vector<Handle> handles;
         std::vector<vk::Semaphore *> raws;
 
-        void init(const uint8_t &numFramesInFlight);
+        void init(uint8_t numFramesInFlight);
 
         void registerSemaphoreWithManagerAtIndex(star::common::EventBus &eventBus, const size_t &index,
                                                  std::optional<uint64_t> initialSignalValueIfTimeline = std::nullopt);
@@ -52,7 +52,7 @@ class DefaultCopyPolicy
 
     void prepareInProgressResources(CopyPlan &extentResources) noexcept;
 
-    void initSemaphores(const uint8_t &numFramesInFlight);
+    void initSemaphores(uint8_t numFramesInFlight);
 
     StarQueue &getQueueToUse() const;
 };

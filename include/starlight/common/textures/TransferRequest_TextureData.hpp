@@ -236,7 +236,7 @@ template <typename TData, uint32_t TChannels> class TextureData : public Texture
     }
 
   protected:
-    virtual std::unique_ptr<std::vector<TData>> loadTexture(const uint32_t &width, const uint32_t &height) const = 0;
+    virtual std::unique_ptr<std::vector<TData>> loadTexture(uint32_t width, uint32_t height) const = 0;
 
     size_t getSizeOfData() const
     {

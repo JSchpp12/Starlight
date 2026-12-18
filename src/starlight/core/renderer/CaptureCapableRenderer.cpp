@@ -6,7 +6,7 @@
 
 // namespace star::core::renderer
 // {
-// void CaptureCapableRenderer::prepRender(core::device::DeviceContext &context, const uint8_t &numFramesInFlight)
+// void CaptureCapableRenderer::prepRender(core::device::DeviceContext &context, uint8_t numFramesInFlight)
 // {
 //     DefaultRenderer::prepRender(context, numFramesInFlight);
 
@@ -30,7 +30,7 @@
 //                                             std::move(workerWrapper));
 // }
 
-// void CaptureCapableRenderer::frameUpdate(core::device::DeviceContext &context, const uint8_t &numFramesInFlight)
+// void CaptureCapableRenderer::frameUpdate(core::device::DeviceContext &context, uint8_t numFramesInFlight)
 // {
 //     DefaultRenderer::frameUpdate(context, numFramesInFlight);
 // }
