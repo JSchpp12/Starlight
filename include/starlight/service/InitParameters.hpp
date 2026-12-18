@@ -57,7 +57,7 @@ struct InitParameters
     core::device::manager::GraphicsContainer &graphicsManagers;
     core::device::manager::ManagerCommandBuffer &commandBufferManager;
     ManagerRenderResource &renderResourceManager;
-    common::FrameTracker::Setup flightTrackerSetup;
+    common::FrameTracker &frameTracker;
     IOService *ioService = nullptr;
     core::device::DeviceContext &context;
 };

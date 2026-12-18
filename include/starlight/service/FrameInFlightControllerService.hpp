@@ -1,7 +1,6 @@
 #pragma once
 #include "starlight/core/WorkerPool.hpp"
 #include "starlight/event/FrameComplete.hpp"
-#include "starlight/policy/command/ListenForGetFrameTracker.hpp"
 #include "starlight/policy/event/ListenForFrameComplete.hpp"
 #include "starlight/service/InitParameters.hpp"
 
@@ -28,25 +27,18 @@ class FrameInFlightControllerService
 
     void shutdown();
 
-    void cleanup(common::EventBus &eventBus, core::CommandBus &cmdBus);
-
-    void onGetFrameTracker(frames::GetFrameTracker &evt) const;
+    void cleanup(common::EventBus &eventBus);
 
     void onFrameComplete(const event::FrameComplete &event, bool &keepAlive);
 
   private:
-    common::FrameTracker m_frameTracker;
-    star::policy::command::ListenForGetFrameTracker<FrameInFlightControllerService> m_getFT;
+    /// @brief Frame tracker owned by the DeviceContext; mutated here on FrameComplete.
+    common::FrameTracker *m_frameTracker = nullptr;
     star::policy::event::ListenForFrameComplete<FrameInFlightControllerService> m_EOF;
 
     common::EventBus *m_deviceEventBus = nullptr;
-    star::core::CommandBus *m_deviceCmdBus = nullptr;
 
     void initListeners(common::EventBus &eventBus);
-
-    void initListeners(core::CommandBus &cmdBus);
-
-    void cleanupListeners(core::CommandBus &cmdBus);
 
     uint8_t incrementNextFrameInFlight(const common::FrameTracker &frameTracker) const noexcept;
 };
