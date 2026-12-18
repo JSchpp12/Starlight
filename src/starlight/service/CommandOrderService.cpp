@@ -2,7 +2,6 @@
 
 #include "core/device/managers/GraphicsContainer.hpp"
 #include "core/device/managers/ManagerCommandBuffer.hpp"
-#include "starlight/command/frames/GetFrameTracker.hpp"
 #include "starlight/core/Exceptions.hpp"
 #include "starlight/core/condition/ReadinessCondition.hpp"
 #include "starlight/core/helper/readiness_condition/ReadinessConditionHelpers.hpp"
@@ -92,12 +91,7 @@ void CommandOrderService::setInitParameters(star::service::InitParameters &param
     m_graphicsManagers = &params.graphicsManagers;
     m_context = &params.context;
     m_deviceID = params.deviceID;
-
-    star::frames::GetFrameTracker ftCmd{};
-    m_cmdBus->submit(ftCmd);
-    assert(ftCmd.getReply().get() != nullptr);
-
-    m_ft = ftCmd.getReply().get();
+    m_ft = &params.frameTracker;
 }
 
 void CommandOrderService::shutdown()

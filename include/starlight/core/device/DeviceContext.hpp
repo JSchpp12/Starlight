@@ -174,7 +174,10 @@ class DeviceContext : public star::common::IDeviceContext
     job::TaskManager &getTaskManager();
     const job::TaskManager &getTaskManager() const;
 
-    const common::FrameTracker &frameTracker() const;
+    const common::FrameTracker &frameTracker() const noexcept
+    {
+        return m_frameTracker;
+    }
 
     const vk::Extent2D &getEngineResolution() const
     {
@@ -201,6 +204,7 @@ class DeviceContext : public star::common::IDeviceContext
     std::unique_ptr<manager::GraphicsContainer> m_graphicsManagers;
     std::unique_ptr<manager::ManagerCommandBuffer> m_commandBufferManager;
     std::unique_ptr<ManagerRenderResource> m_renderResourceManager;
+    common::FrameTracker m_frameTracker;
     std::vector<service::Service> m_services;
     vk::Extent2D m_engineResolution;
 
@@ -220,8 +224,7 @@ class DeviceContext : public star::common::IDeviceContext
     void logInit(uint8_t numFramesInFlight) const;
 
     void initServices(core::WorkerPool &pool, std::vector<Handle> queueHandles,
-                      absl::flat_hash_map<star::Queue_Type, Handle> engineReserved, StarDevice &device,
-                      common::FrameTracker::Setup frameSetup);
+                      absl::flat_hash_map<star::Queue_Type, Handle> engineReserved, StarDevice &device);
 
     std::vector<Handle> processAvailableQueues();
 
@@ -234,8 +237,7 @@ class DeviceContext : public star::common::IDeviceContext
         const std::vector<Handle> &allQueueHandles);
 
     void finalizeServices(core::WorkerPool &pool, std::vector<Handle> queueHandles,
-                          absl::flat_hash_map<star::Queue_Type, Handle> engineReserved,
-                          common::FrameTracker::Setup frameSetup, StarDevice &device);
+                          absl::flat_hash_map<star::Queue_Type, Handle> engineReserved, StarDevice &device);
 
     service::Service createQueueOwnershipService(std::vector<Handle> queueHandles,
                                                  absl::flat_hash_map<star::Queue_Type, Handle> engineReserved);
