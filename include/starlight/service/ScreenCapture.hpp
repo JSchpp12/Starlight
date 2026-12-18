@@ -14,7 +14,6 @@
 #include "policy/command/ListenForGetScreenCaptureSyncInfo.hpp"
 #include "service/InitParameters.hpp"
 #include "starlight/command/command_order/DeclareDependency.hpp"
-#include "starlight/command/frames/GetFrameTracker.hpp"
 #include "starlight/core/waiter/sync_renderer/Factory.hpp"
 #include "starlight/job/worker/DefaultWorker.hpp"
 #include "starlight/job/worker/detail/default_worker/SleepWaitTaskHandlingPolicy.hpp"
@@ -155,10 +154,6 @@ class ScreenCapture
 
     void setInitParameters(InitParameters &params)
     {
-        star::frames::GetFrameTracker ftCmd{};
-        params.commandBus.submit(ftCmd);
-        assert(ftCmd.getReply().get() != nullptr);
-
         m_deviceInfo =
             detail::screen_capture::DeviceInfo{.device = &params.device,
                                                .commandManager = &params.commandBufferManager,
@@ -166,7 +161,7 @@ class ScreenCapture
                                                .semaphoreManager = params.graphicsManagers.semaphoreManager.get(),
                                                .queueManager = &params.graphicsManagers.queueManager,
                                                .taskManager = &params.taskManager,
-                                               .flightTracker = ftCmd.getReply().get(),
+                                               .flightTracker = &params.frameTracker,
                                                .cmdBus = &params.commandBus};
     }
 

@@ -1,7 +1,6 @@
 #include "starlight/service/HeadlessRenderResultWriteService.hpp"
 
 #include "core/device/managers/GraphicsContainer.hpp"
-#include "starlight/command/frames/GetFrameTracker.hpp"
 #include "starlight/common/helpers/FileHelpers.hpp"
 #include "starlight/core/logging/LoggingFactory.hpp"
 #include "starlight/core/waiter/sync_renderer/Factory.hpp"
@@ -204,12 +203,7 @@ void star::service::HeadlessRenderResultWriteService::setInitParameters(star::se
     m_cmdBus = &params.commandBus;
     m_managerGraphicsContainer = &params.graphicsManagers;
     m_managerCommandBuffer = &params.commandBufferManager;
-
-    star::frames::GetFrameTracker ftCmd{};
-    params.commandBus.submit(ftCmd);
-    assert(ftCmd.getReply().get() != nullptr);
-
-    m_frameTracker = ftCmd.getReply().get();
+    m_frameTracker = &params.frameTracker;
 }
 
 void star::service::HeadlessRenderResultWriteService::onRegisterMainGraphics(

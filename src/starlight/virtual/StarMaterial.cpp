@@ -21,13 +21,13 @@ void star::StarMaterial::setResourceHandle(size_t setIndex, size_t bindingIndex,
     {
         if (m_shaderInfo)
             m_shaderInfo->setNewResource(setIndex, bindingIndex, std::move(newHandle.bufferInfo.value()),
-                                       frameInFlightIndex);
+                                         frameInFlightIndex);
     }
     else if (newHandle.textureInfo.has_value())
     {
         if (m_shaderInfo)
             m_shaderInfo->setNewResource(setIndex, bindingIndex, std::move(newHandle.textureInfo.value()),
-                                       frameInFlightIndex);
+                                         frameInFlightIndex);
     }
 }
 

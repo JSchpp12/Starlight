@@ -327,8 +327,6 @@ set(${STARLIGHT_NAME}_SOURCE
     "src/starlight/policy/ListenForGetQueuePolicy.cpp"
     "src/starlight/policy/event/ListenFor.cpp"
     "src/starlight/common/entities/Light.cpp"
-    "src/starlight/command/frames/GetFrameTracker.cpp" 
-    "src/starlight/policy/command/ListenForGetFrameTracker.cpp"
     "src/starlight/policy/event/ListenForFrameComplete.cpp"
     "src/starlight/policy/event/ListenForPrepForNextFrame.cpp"
     "src/starlight/policy/event/ListenForManagerReservedMemoryUpdate.cpp"

@@ -2,18 +2,18 @@
 
 namespace star::service
 {
-FrameInFlightControllerService::FrameInFlightControllerService() : m_frameTracker(), m_getFT(*this), m_EOF(*this)
+FrameInFlightControllerService::FrameInFlightControllerService() : m_frameTracker(nullptr), m_EOF(*this)
 {
 }
 
 FrameInFlightControllerService::FrameInFlightControllerService(FrameInFlightControllerService &&other)
-    : m_frameTracker(std::move(other.m_frameTracker)), m_getFT(*this), m_EOF(*this),
-
-      m_deviceEventBus{other.m_deviceEventBus}, m_deviceCmdBus{other.m_deviceCmdBus}
+    : m_frameTracker{other.m_frameTracker}, m_EOF(*this), m_deviceEventBus{other.m_deviceEventBus}
 {
+    other.m_frameTracker = nullptr;
+
     if (m_deviceEventBus != nullptr)
     {
-        other.cleanup(*m_deviceEventBus, *m_deviceCmdBus);
+        other.cleanup(*m_deviceEventBus);
         initListeners(*m_deviceEventBus);
     }
 }
@@ -22,13 +22,13 @@ FrameInFlightControllerService &FrameInFlightControllerService::operator=(FrameI
 {
     if (this != &other)
     {
-        m_frameTracker = std::move(other.m_frameTracker);
+        m_frameTracker = other.m_frameTracker;
         m_deviceEventBus = other.m_deviceEventBus;
-        m_deviceCmdBus = other.m_deviceCmdBus;
+        other.m_frameTracker = nullptr;
 
         if (m_deviceEventBus != nullptr)
         {
-            other.cleanup(*m_deviceEventBus, *m_deviceCmdBus);
+            other.cleanup(*m_deviceEventBus);
             initListeners(*m_deviceEventBus);
         }
     }
@@ -46,51 +46,32 @@ void FrameInFlightControllerService::init()
 void FrameInFlightControllerService::setInitParameters(star::service::InitParameters &params)
 {
     m_deviceEventBus = &params.eventBus;
-    m_deviceCmdBus = &params.commandBus;
-
-    m_frameTracker = common::FrameTracker(params.flightTrackerSetup);
-    initListeners(params.commandBus);
-}
-
-void FrameInFlightControllerService::initListeners(core::CommandBus &cmdBus)
-{
-    m_getFT.init(cmdBus);
-}
-
-void FrameInFlightControllerService::cleanupListeners(core::CommandBus &cmdBus)
-{
-    m_getFT.cleanup(cmdBus);
+    m_frameTracker = &params.frameTracker;
 }
 
 void FrameInFlightControllerService::onFrameComplete(const event::FrameComplete &event, bool &keepAlive)
 {
-    // update the previous count of the last frame
-    m_frameTracker.triggerIncrementForCurrentFrame();
+    assert(m_frameTracker != nullptr && "FrameInFlightControllerService requires the DeviceContext frame tracker");
 
-    const uint8_t nextIndex = incrementNextFrameInFlight(m_frameTracker);
-    m_frameTracker.getCurrent().setFrameInFlightIndex(nextIndex);
-    m_frameTracker.getCurrent().setFinalTargetImageIndex(nextIndex);
+    // update the previous count of the last frame
+    m_frameTracker->triggerIncrementForCurrentFrame();
+
+    const uint8_t nextIndex = incrementNextFrameInFlight(*m_frameTracker);
+    m_frameTracker->getCurrent().setFrameInFlightIndex(nextIndex);
+    m_frameTracker->getCurrent().setFinalTargetImageIndex(nextIndex);
     keepAlive = true;
 }
 
 void FrameInFlightControllerService::shutdown()
 {
     assert(m_deviceEventBus != nullptr);
-    assert(m_deviceCmdBus != nullptr);
 
-    cleanup(*m_deviceEventBus, *m_deviceCmdBus);
+    cleanup(*m_deviceEventBus);
 }
 
-void FrameInFlightControllerService::onGetFrameTracker(frames::GetFrameTracker &evt) const
-{
-    evt.getReply().set(&m_frameTracker);
-}
-
-void FrameInFlightControllerService::cleanup(common::EventBus &eventBus, core::CommandBus &cmdBus)
+void FrameInFlightControllerService::cleanup(common::EventBus &eventBus)
 {
     m_EOF.cleanup(eventBus);
-
-    cleanupListeners(cmdBus);
 }
 
 void FrameInFlightControllerService::initListeners(common::EventBus &eventBus)
