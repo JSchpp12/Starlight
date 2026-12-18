@@ -1,7 +1,7 @@
 #include "StarQueueFamily.hpp"
 
-star::StarQueueFamily::StarQueueFamily(const uint32_t &queueFamilyIndex, const uint32_t &queueCount,
-                                       const vk::QueueFlags &support, bool presentationSupport)
+star::StarQueueFamily::StarQueueFamily(uint32_t queueFamilyIndex, uint32_t queueCount, vk::QueueFlags support,
+                                       bool presentationSupport)
     : m_queueFamilyIndex(queueFamilyIndex), m_queueCount(queueCount), m_support(support),
       m_presentationSupport(presentationSupport)
 {
@@ -17,7 +17,8 @@ void star::StarQueueFamily::init(vk::Device &vulkanDeviceToUse)
 
     this->m_vulkanDevice = &vulkanDeviceToUse;
 
-    this->m_queues = createQueues(this->m_vulkanDevice, this->m_queueFamilyIndex, static_cast<size_t>(this->m_queueCount));
+    this->m_queues =
+        createQueues(this->m_vulkanDevice, this->m_queueFamilyIndex, static_cast<size_t>(this->m_queueCount));
 }
 
 std::shared_ptr<star::StarCommandPool> star::StarQueueFamily::createCommandPool(bool setAutoReset)
@@ -27,7 +28,7 @@ std::shared_ptr<star::StarCommandPool> star::StarQueueFamily::createCommandPool(
     return std::make_shared<StarCommandPool>(*this->m_vulkanDevice, this->m_queueFamilyIndex, setAutoReset);
 }
 
-bool star::StarQueueFamily::doesSupport(const vk::QueueFlags &querySupport, bool querySupportPresentation) const
+bool star::StarQueueFamily::doesSupport(vk::QueueFlags querySupport, bool querySupportPresentation) const
 {
     if (!querySupportPresentation ||
         (querySupportPresentation && this->m_presentationSupport == querySupportPresentation))
@@ -38,12 +39,12 @@ bool star::StarQueueFamily::doesSupport(const vk::QueueFlags &querySupport, bool
     return false;
 }
 
-bool star::StarQueueFamily::doesSupport(const vk::QueueFlags &querySupport) const
+bool star::StarQueueFamily::doesSupport(vk::QueueFlags querySupport) const
 {
     return (this->m_support & querySupport) == querySupport;
 }
 
-std::vector<star::StarQueue> star::StarQueueFamily::createQueues(vk::Device *device, const uint32_t &familyIndex,
+std::vector<star::StarQueue> star::StarQueueFamily::createQueues(vk::Device *device, uint32_t familyIndex,
                                                                  const size_t &numToCreate)
 {
     std::vector<vk::Queue> newQueues = std::vector<vk::Queue>(numToCreate);

@@ -26,9 +26,9 @@ class StarCamera : public StarEntity
     };
 
     StarCamera() = default;
-    StarCamera(const uint32_t &width, const uint32_t &height);
-    StarCamera(const uint32_t &width, const uint32_t &height, const float &horizontalFieldOfView,
-               const float &nearClippingPlaneDistance, const float &farClippingPlaneDistance);
+    StarCamera(uint32_t width, uint32_t height);
+    StarCamera(uint32_t width, uint32_t height, float horizontalFieldOfView, float nearClippingPlaneDistance,
+               float farClippingPlaneDistance);
     virtual ~StarCamera() = default;
 
     virtual void frameUpdate(core::device::DeviceContext &context, uint8_t frameInFlightIndex) {};

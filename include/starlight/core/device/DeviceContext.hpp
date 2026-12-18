@@ -227,7 +227,7 @@ class DeviceContext : public star::common::IDeviceContext
 
     void broadcastFrameStart();
 
-    Handle getQueueOfType(const std::vector<Handle> &allQueueHandles, const star::Queue_Type &type,
+    Handle getQueueOfType(const std::vector<Handle> &allQueueHandles, star::Queue_Type type,
                           const std::unordered_set<uint32_t> *queueFamilyIndsToAvoid);
 
     absl::flat_hash_map<star::Queue_Type, Handle> selectEngineReservedQueues(

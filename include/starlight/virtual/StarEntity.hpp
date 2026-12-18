@@ -29,7 +29,7 @@ class StarEntity
     /// </summary>
     /// <param name="movementDirection">Movement direction vector. Will be normalized.</param>
     /// <param name="movementAmt">Ammount to move the entity by</param>
-    virtual void moveRelative(const glm::vec3 &movementDirection, const float &movementAmt);
+    virtual void moveRelative(const glm::vec3 &movementDirection, float movementAmt);
 
     /// <summary>
     /// Rotate object about a relative axis
@@ -37,9 +37,9 @@ class StarEntity
     /// <param name="amt">Ammount of rotation to apply</param>
     /// <param name="rotationVector">Vector around which to apply rotation</param>
     /// <param name="inDegrees">Is the amount provided in degrees</param>
-    void rotateRelative(Type::Axis axis, const float &amt, bool inDegrees = true);
+    void rotateRelative(Type::Axis axis, float amt, bool inDegrees = true);
 
-    void rotateGlobal(Type::Axis axis, const float &amt, bool inDegrees = true);
+    void rotateGlobal(Type::Axis axis, float amt, bool inDegrees = true);
 
     glm::vec3 getScale() const;
     StarEntity &setScale(const glm::vec3 &scale);

@@ -11,7 +11,7 @@
 namespace star::service::detail::screen_capture
 {
 
-static star::maker::buffer::MakeBuffer CreateBufferMaker(DeviceInfo *deviceInfo, const vk::Format &targetImageFormat,
+static star::maker::buffer::MakeBuffer CreateBufferMaker(DeviceInfo *deviceInfo, vk::Format targetImageFormat,
                                                          const vk::Extent2D &extent)
 {
     const vk::DeviceSize size = StarTextures::TextureFactory::CalculateSize(

@@ -1,18 +1,19 @@
-//#pragma once
+// #pragma once
 //
-//#include "Color.hpp"
-//#include "StarMaterial.hpp"
-//#include "StarTexture.hpp"
+// #include "Color.hpp"
+// #include "StarMaterial.hpp"
+// #include "StarTexture.hpp"
 //
-//#include <memory>
-//#include <vector>
+// #include <memory>
+// #include <vector>
 //
-//namespace star {
+// namespace star {
 //	class HeightDisplacementMaterial : public StarMaterial {
 //	public:
 //		HeightDisplacementMaterial(int size_x, int size_y)
 //			: size_x(size_x), size_y(size_y),
-//			texture(std::make_unique<StarTexture>(StarTexture::TextureCreateSettings::createDefault(size_x, size_y))) {};
+//			texture(std::make_unique<StarTexture>(StarTexture::TextureCreateSettings::createDefault(size_x, size_y)))
+//{};
 //
 //		// Inherited via StarMaterial
 //		void prep(StarDevice& device) override;
@@ -28,6 +29,6 @@
 //		// Inherited via StarMaterial
 //		void cleanup(StarDevice& device) override;
 //
-//		void buildDescriptorSet(StarDevice& device, StarShaderInfo::Builder& builder, const int& frameInFlightIndex) override;
+//		void buildDescriptorSet(StarDevice& device, StarShaderInfo::Builder& builder, int frameInFlightIndex) override;
 //	};
-//}
+// }

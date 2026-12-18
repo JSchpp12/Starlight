@@ -1,8 +1,8 @@
 #include "StarCommandPool.hpp"
 
-star::StarCommandPool::StarCommandPool(vk::Device vulkanDevice, const uint32_t &familyIndex, bool setAutoReset)
-: m_commandPool(CreateCommandPool(vulkanDevice, familyIndex, setAutoReset)){
-
+star::StarCommandPool::StarCommandPool(vk::Device vulkanDevice, uint32_t familyIndex, bool setAutoReset)
+    : m_commandPool(CreateCommandPool(vulkanDevice, familyIndex, setAutoReset))
+{
 }
 
 void star::StarCommandPool::cleanupRender(vk::Device &device)
@@ -14,11 +14,13 @@ void star::StarCommandPool::cleanupRender(vk::Device &device)
     }
 }
 
-vk::CommandPool star::StarCommandPool::CreateCommandPool(vk::Device &vulkanDevice, const uint32_t &familyIndex, bool setAutoReset){
+vk::CommandPool star::StarCommandPool::CreateCommandPool(vk::Device &vulkanDevice, uint32_t familyIndex,
+                                                         bool setAutoReset)
+{
     vk::CommandPoolCreateInfo commandPoolInfo{};
     commandPoolInfo.sType = vk::StructureType::eCommandPoolCreateInfo;
     commandPoolInfo.queueFamilyIndex = familyIndex;
-    
+
     if (setAutoReset)
         commandPoolInfo.flags = vk::CommandPoolCreateFlagBits::eResetCommandBuffer;
 

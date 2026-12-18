@@ -14,7 +14,7 @@ class StarQueue
         return m_queue == VK_NULL_HANDLE;
     }
 
-    bool isCompatibleWith(const vk::QueueFlags &requestedCaps) const;
+    bool isCompatibleWith(vk::QueueFlags requestedCaps) const;
     const uint32_t &getParentQueueFamilyIndex() const
     {
         return m_parentQueueFamilyIndex;

@@ -138,9 +138,9 @@ class TaskManager
     absl::flat_hash_map<uint16_t, size_t> m_nextWorkerIndex;
     std::unique_ptr<job::TaskContainer<job::complete_tasks::CompleteTask, 128>> m_completeTasks = nullptr;
 
-    std::vector<worker::Worker> *getWorkerPool(const uint16_t &registeredType) noexcept;
+    std::vector<worker::Worker> *getWorkerPool(uint16_t registeredType) noexcept;
 
-    const std::vector<worker::Worker> *getWorkerPool(const uint16_t &registeredType) const noexcept;
+    const std::vector<worker::Worker> *getWorkerPool(uint16_t registeredType) const noexcept;
 
     template <typename TTask> void submitTaskRoundRobinByType(uint16_t type, TTask &&newTask)
     {

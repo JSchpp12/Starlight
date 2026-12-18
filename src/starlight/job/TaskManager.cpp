@@ -114,7 +114,7 @@ const worker::Worker *TaskManager::getWorker(const Handle &taskType) const noexc
     return &pool->at(workerIndex);
 }
 
-std::vector<worker::Worker> *TaskManager::getWorkerPool(const uint16_t &registeredType) noexcept
+std::vector<worker::Worker> *TaskManager::getWorkerPool(uint16_t registeredType) noexcept
 {
     auto it = m_workers.find(registeredType);
     if (it == m_workers.end())
@@ -125,7 +125,7 @@ std::vector<worker::Worker> *TaskManager::getWorkerPool(const uint16_t &register
     return &it->second;
 }
 
-const std::vector<worker::Worker> *TaskManager::getWorkerPool(const uint16_t &registeredType) const noexcept
+const std::vector<worker::Worker> *TaskManager::getWorkerPool(uint16_t registeredType) const noexcept
 {
     auto it = m_workers.find(registeredType);
     if (it == m_workers.end())

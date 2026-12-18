@@ -172,7 +172,8 @@ template <TTaskLike TTask, size_t TMaxSize> class TaskContainer
                 hasPrintedWarning = true;
             }
 
-            if (sleepCounter % 50 == 0){
+            if (sleepCounter % 50 == 0)
+            {
                 std::this_thread::yield();
             }
 
@@ -189,7 +190,7 @@ template <TTaskLike TTask, size_t TMaxSize> class TaskContainer
         return nextSpace;
     }
 
-    void initAvailableSpaces(const uint32_t &size)
+    void initAvailableSpaces(uint32_t size)
     {
         for (uint32_t i = 0; i < size; i++)
         {

@@ -34,9 +34,9 @@ star::StarEntity &star::StarEntity::setScale(const glm::vec3 &scale)
 glm::vec3 star::StarEntity::getScale() const
 {
     glm::mat4 RS = m_rotationMat * m_scaleMat; // exclude translation
-    glm::vec3 col0 = glm::vec3(RS[0]);     // X basis (affected by scale)
-    glm::vec3 col1 = glm::vec3(RS[1]);     // Y basis
-    glm::vec3 col2 = glm::vec3(RS[2]);     // Z basis
+    glm::vec3 col0 = glm::vec3(RS[0]);         // X basis (affected by scale)
+    glm::vec3 col1 = glm::vec3(RS[1]);         // Y basis
+    glm::vec3 col2 = glm::vec3(RS[2]);         // Z basis
     return glm::vec3(glm::length(col0), glm::length(col1), glm::length(col2));
 }
 
@@ -54,7 +54,7 @@ void star::StarEntity::moveRelative(const glm::vec3 &movement)
     this->m_translationMat = glm::translate(glm::mat4(1.0f), m_positionCoords);
 }
 
-void star::StarEntity::moveRelative(const glm::vec3 &movementDirection, const float &movementAmt)
+void star::StarEntity::moveRelative(const glm::vec3 &movementDirection, float movementAmt)
 {
     const float len2 = glm::dot(movementDirection, movementDirection);
     if (len2 == 0.0f)
@@ -77,7 +77,7 @@ static inline void RefreshBasisFromMatrix(glm::mat4 &m, glm::vec3 &right, glm::v
     m[2] = glm::vec4(forward, 0.0f);
 }
 
-void star::StarEntity::rotateRelative(star::Type::Axis axis, const float &amt, bool inDegrees)
+void star::StarEntity::rotateRelative(star::Type::Axis axis, float amt, bool inDegrees)
 {
     float radians = 0.0f;
     glm::vec3 rotationVector = glm::vec3();
@@ -132,7 +132,7 @@ star::StarEntity &star::StarEntity::setForwardVector(const glm::vec3 &newForward
     return *this;
 }
 
-void star::StarEntity::rotateGlobal(Type::Axis axis, const float &amt, bool inDegrees)
+void star::StarEntity::rotateGlobal(Type::Axis axis, float amt, bool inDegrees)
 {
     float radians = 0.0f;
     glm::vec3 rotationVector = glm::vec3();

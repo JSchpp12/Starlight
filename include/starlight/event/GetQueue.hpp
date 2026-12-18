@@ -33,7 +33,7 @@ class GetQueue : public common::IEvent
       public:
         Builder() = default;
         Builder &setQueueData(Handle &queueData);
-        Builder &setQueueType(const star::Queue_Type &type);
+        Builder &setQueueType(star::Queue_Type type);
         Builder &setSelectFromFamilyIndex(const std::unordered_set<uint8_t> &familyIndex);
         Builder &setAvoidFamilyIndex(const std::unordered_set<uint8_t> &familyIndex);
         Builder &getEngineDedicatedQueue();

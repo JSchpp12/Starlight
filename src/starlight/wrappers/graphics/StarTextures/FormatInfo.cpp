@@ -4,7 +4,7 @@
 
 namespace star::StarTextures
 {
-FormatInfo FormatInfo::Create(const vk::Format &fmt)
+FormatInfo FormatInfo::Create(vk::Format fmt)
 {
     using F = vk::Format;
 

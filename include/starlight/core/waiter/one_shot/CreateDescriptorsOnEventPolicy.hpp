@@ -26,7 +26,7 @@ class CreateDescriptorsOnEventPolicy
         explicit Builder(common::EventBus &bus) : m_bus(bus)
         {
         }
-        Builder &setEventType(const uint16_t &type)
+        Builder &setEventType(uint16_t type)
         {
             m_type = type;
             return *this;
@@ -60,7 +60,7 @@ class CreateDescriptorsOnEventPolicy
     {
     }
 
-    void init(const uint16_t &eventType, common::EventBus &eventBus)
+    void init(uint16_t eventType, common::EventBus &eventBus)
     {
         registerWithEventBus(eventType, eventBus);
     }
@@ -82,7 +82,7 @@ class CreateDescriptorsOnEventPolicy
         keepAlive = false;
     }
 
-    void registerWithEventBus(const uint16_t &eventType, common::EventBus &eventBus)
+    void registerWithEventBus(uint16_t eventType, common::EventBus &eventBus)
     {
         auto self = this->shared_from_this();
 

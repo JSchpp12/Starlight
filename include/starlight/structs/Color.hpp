@@ -8,7 +8,8 @@ class Color
 {
   public:
     Color() = default;
-    Color(unsigned char r, unsigned char g, unsigned char b) : m_rr(r / 255.0f), m_rg(g / 255.0f), m_rb(b / 255.0f), m_ra(1.0f)
+    Color(unsigned char r, unsigned char g, unsigned char b)
+        : m_rr(r / 255.0f), m_rg(g / 255.0f), m_rb(b / 255.0f), m_ra(1.0f)
     {
         assert(verify() && "Overflow of color channels!");
     };
@@ -19,28 +20,28 @@ class Color
         assert(verify() && "Overflow of color channels!");
     };
 
-    void setR(const float &r)
+    void setR(float r)
     {
         if (r <= 1.0f)
             this->m_rr = r;
         else
             this->m_rr = 1.0f;
     }
-    void setG(const float &g)
+    void setG(float g)
     {
         if (g <= 1.0f)
             this->m_rg = g;
         else
             this->m_rg = 1.0;
     }
-    void setB(const float &b)
+    void setB(float b)
     {
         if (b <= 1.0f)
             this->m_rb = b;
         else
             this->m_rb = 1.0;
     }
-    void setA(const float &a)
+    void setA(float a)
     {
         if (a <= 1.0f)
             this->m_ra = a;

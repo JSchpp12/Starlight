@@ -32,7 +32,7 @@ static ktx_transcode_fmt_e SelectTranscodeFormat(const std::vector<ktx_transcode
     return targetFormat;
 }
 
-static bool IsFormatSupported(const vk::PhysicalDevice &physicalDevice, const vk::Format &format)
+static bool IsFormatSupported(const vk::PhysicalDevice &physicalDevice, vk::Format format)
 {
     vk::FormatProperties properties;
     physicalDevice.getFormatProperties(format, &properties);

@@ -3,8 +3,8 @@
 #include "starlight/wrappers/graphics/StarQueueFamily.hpp"
 
 #include <set>
-#include <vulkan/vulkan.hpp>
 #include <unordered_map>
+#include <vulkan/vulkan.hpp>
 
 namespace star
 {
@@ -12,8 +12,8 @@ namespace star
 class QueueFamilyIndices
 {
   public:
-    void registerFamily(const uint32_t &familyIndex, const vk::QueueFlags &queueSupport,
-                        const vk::Bool32 &presentSupport, const uint32_t &familyQueueCount);
+    void registerFamily(uint32_t familyIndex, vk::QueueFlags queueSupport, vk::Bool32 presentSupport,
+                        uint32_t familyQueueCount);
 
     // check if queue families are all separate -- this means more parallel work
     bool isOptimalSupport(const bool needsPresentationSupport) const;
@@ -22,12 +22,12 @@ class QueueFamilyIndices
 
     bool isSuitable(const bool needsPresentationSupport) const;
 
-    uint32_t getNumQueuesForIndex(const uint32_t &index)
+    uint32_t getNumQueuesForIndex(uint32_t index)
     {
         return this->m_familyIndexQueueCount[index];
     }
 
-    vk::QueueFlags getSupportForIndex(const uint32_t &index)
+    vk::QueueFlags getSupportForIndex(uint32_t index)
     {
         return this->m_familyIndexQueueSupport[index];
     }
@@ -37,12 +37,12 @@ class QueueFamilyIndices
         return this->m_allIndicies;
     }
 
-    bool getSupportsPresentForIndex(const uint32_t &index)
+    bool getSupportsPresentForIndex(uint32_t index)
     {
         return this->m_presentFamilies.find(index) != this->m_presentFamilies.end();
     }
 
-    std::vector<StarQueueFamily> getQueueFamilies(); 
+    std::vector<StarQueueFamily> getQueueFamilies();
 
   private:
     std::set<uint32_t> m_allIndicies = std::set<uint32_t>();

@@ -14,19 +14,20 @@
 #include <utility>
 
 star::CommandBufferContainer::CommandBufferContainer(core::device::StarDevice &device, uint8_t numImagesInFlight)
-    : m_bufferGroupsWithSubOrders({std::make_pair(star::Command_Buffer_Order::before_render_pass, std::vector<Handle>(5)),
-                                 std::make_pair(star::Command_Buffer_Order::main_render_pass, std::vector<Handle>(5)),
-                                 std::make_pair(star::Command_Buffer_Order::after_render_pass, std::vector<Handle>(5)),
-                                 std::make_pair(star::Command_Buffer_Order::end_of_frame, std::vector<Handle>(5)),
-                                 std::make_pair(star::Command_Buffer_Order::presentation, std::vector<Handle>(1))})
+    : m_bufferGroupsWithSubOrders(
+          {std::make_pair(star::Command_Buffer_Order::before_render_pass, std::vector<Handle>(5)),
+           std::make_pair(star::Command_Buffer_Order::main_render_pass, std::vector<Handle>(5)),
+           std::make_pair(star::Command_Buffer_Order::after_render_pass, std::vector<Handle>(5)),
+           std::make_pair(star::Command_Buffer_Order::end_of_frame, std::vector<Handle>(5)),
+           std::make_pair(star::Command_Buffer_Order::presentation, std::vector<Handle>(1))})
 {
 }
 
 star::CommandBufferContainer::CompleteRequest::CompleteRequest(
     std::function<void(StarCommandBuffer &, const common::FrameTracker &, const uint64_t &)> recordBufferCallback,
-    std::unique_ptr<StarCommandBuffer> commandBuffer, const Queue_Type &type, bool recordOnce,
-    const vk::PipelineStageFlags &waitStage, const Command_Buffer_Order &order,
-    std::optional<std::function<void(const int &)>> beforeSubmissionCallback,
+    std::unique_ptr<StarCommandBuffer> commandBuffer, Queue_Type type, bool recordOnce,
+    vk::PipelineStageFlags waitStage, Command_Buffer_Order order,
+    std::optional<std::function<void(int)>> beforeSubmissionCallback,
     std::optional<StarCommandBuffer::SubmissionOverride> overrideBufferSubmissionCallback)
     : recordBufferCallback(recordBufferCallback), commandBuffer(std::move(commandBuffer)), type(type),
       recordOnce(recordOnce), waitStage(waitStage), order(order),
@@ -74,7 +75,7 @@ vk::Semaphore star::CommandBufferContainer::CompleteRequest::submitCommandBuffer
 }
 
 vk::Semaphore star::CommandBufferContainer::submitGroupWhenReady(
-    core::device::StarDevice &device, const star::Command_Buffer_Order &order, const common::FrameTracker &frameTracker,
+    core::device::StarDevice &device, star::Command_Buffer_Order order, const common::FrameTracker &frameTracker,
     const uint64_t &currentFrameIndex, absl::flat_hash_map<star::Queue_Type, StarQueue *> &queues,
     vk::Semaphore additionalWaitSemaphore)
 {
@@ -142,8 +143,7 @@ vk::Semaphore star::CommandBufferContainer::submitGroupWhenReady(
 
 star::Handle star::CommandBufferContainer::add(
     std::shared_ptr<star::CommandBufferContainer::CompleteRequest> newRequest, bool willBeSubmittedEachFrame,
-    const star::Queue_Type &type, const star::Command_Buffer_Order &order,
-    const star::Command_Buffer_Order_Index &subOrder)
+    star::Queue_Type type, star::Command_Buffer_Order order, star::Command_Buffer_Order_Index subOrder)
 {
     uint32_t count = 0;
     star::common::casts::SafeCast<size_t, uint32_t>(this->m_allBuffers.size(), count);

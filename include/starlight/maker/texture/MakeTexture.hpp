@@ -53,7 +53,7 @@ struct MakeTexture : public star::common::Maker<MakeTexture, star::StarTextures:
 
     MakeTexture &setSamplerInfo(const vk::SamplerCreateInfo &nCreateInfo);
 
-    MakeTexture &setBaseFormat(const vk::Format &nFormat);
+    MakeTexture &setBaseFormat(vk::Format nFormat);
 
     MakeTexture &setMipmapLevels(uint32_t nLevels);
 
